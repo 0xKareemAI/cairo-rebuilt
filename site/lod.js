@@ -22,3 +22,6 @@ export const nearby=(m,S)=>{const all=m.instanceMatrix.array.slice(),n=m.count;l
 // All that an instanced mesh needs for each copy, side by side in one buffer: one upload per picture instead of one for every kind of number. defs: [[name, size], ...]
 export const pack=(m,cap,defs)=>{const st=16+defs.reduce((s,d)=>s+d[1],0),b=new T.InstancedInterleavedBuffer(new Float32Array(cap*st),st).setUsage(T.DynamicDrawUsage);m.instanceMatrix=new T.InterleavedBufferAttribute(b,16,0);let o=16;for(const [k,n] of defs){m.geometry.setAttribute(k,new T.InterleavedBufferAttribute(b,n,o));o+=n}m.pk=b;return b},
  sendPack=m=>{const b=m.pk;b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.stride);b.needsUpdate=true};
+
+// Distances and amounts for three kinds of device: phone, laptop with shared graphics, everything else. mid says how far the laptop goes from the first to the last
+export const DEV={mid:0},rg=(ph,a,b)=>ph?a+(b-a)*DEV.mid:b,ri=(ph,a,b)=>Math.round(rg(ph,a,b));

@@ -1,7 +1,7 @@
 // Shops, kiosks and food carts that stand near the viewer: real fronts with rooms behind them, chosen by what the sign says,
 // goods on the pavement, lit signs, and a few famous places at their true addresses.
 // world.stores = {emitters, spots, version}: lights for the street, and where sellers, customers and guests belong.
-import {split} from './lod.js';
+import {split,rg,ri} from './lod.js';
 import {hi,floors,isShop,signOf} from './facade.js';
 import {keepAlpha} from './post.js';
 // what each of the 64 signs sells (see signs.py)
@@ -315,5 +315,5 @@ api.fill=q=>{const {x,y,R,mine,hang,sg,posts,parked,nearEdges,project,E,over}=q;
    const V=pos(0,z1-.78);spots.vendor.push({x:V[0],y:V[1],z:gy(...V),a,kind:'cart-'+['ful','liver','corn','potato','drinks'][ty]});for(let e=0;e<3;e++){const q1=pos(-.6+e*.6,z1+.78);if(inBuilding(...q1)<0&&(e===1||clear(q1[0],q1[1],.2)))spots.queue.push({x:q1[0],y:q1[1],z:gy(...q1),a:a+Math.PI,kind:'cart'})}
    if(ty<2)for(const o of[-1.25,1.2]){const s=pos(o,z1-.5);if(clear(s[0],s[1],.2)&&inBuilding(...s)<0){put(stool,s[0],s[1],gy(...s)+.015,0,WHITE,[[.05,.16,.40],[.45,.05,.04]][o>0?1:0]);spots.seats.push({x:s[0],y:s[1],z:gy(...s),a:a,h:.45})}}
    if(ty===1||ty===4||c.h2<.5){const L1=pos(0,z1+.2);lamp(L1[0],L1[1],z+1.7,ty===1?[1,.8,.55]:[1,.72,.4],1.4,nx,ny,'cart')}}}
- w.khan?.clear(q.bal);w.khan?.fill(q,api);AT.uStO.value.set(x,-y,Math.max(18,Math.min(RR,last)),1);for(const m of all){m.visible=m.name.startsWith('stores-mark')?m.visible:m.count>0;if(m.name.startsWith('stores-mark'))continue;m.instanceMatrix.needsUpdate=true;for(const k of['iA','iB','iM','iN'])m.geometry.attributes[k].needsUpdate=true;if(!/room|mark/.test(m.name))split(m,x,-y,phone?34:62,phone?2600:900)}for(const k of['iP','iQ'])steam.geometry.attributes[k].needsUpdate=true;api.version++};
+ w.khan?.clear(q.bal);w.khan?.fill(q,api);AT.uStO.value.set(x,-y,Math.max(18,Math.min(RR,last)),1);for(const m of all){m.visible=m.name.startsWith('stores-mark')?m.visible:m.count>0;if(m.name.startsWith('stores-mark'))continue;m.instanceMatrix.needsUpdate=true;for(const k of['iA','iB','iM','iN'])m.geometry.attributes[k].needsUpdate=true;if(!/room|mark/.test(m.name))split(m,x,-y,ri(phone,34,62),phone?2600:900)}for(const k of['iP','iQ'])steam.geometry.attributes[k].needsUpdate=true;api.version++};
 return api}

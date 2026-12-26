@@ -1,6 +1,6 @@
 // Khan el-Khalili: the bazaar's own shop fronts, goods, awnings, lanterns and oriels, set out on the real lanes by khan_place.py (site/khan.json).
 // Pictures (site/khan.webp) are our own: khan_cells.py and khan_atlas.py. Notes on the photos: refs/khan.md.
-import {split} from './lod.js';
+import {split,rg,ri} from './lod.js';
 const PLAIN=0,CLOTH=1,PIC=2,METAL=3,WOOD=4,STONE=5,ROOM=6,LAMP=7,PIERCED=8,MOSAIC=9,SIGN=10,LATT=11,HUE=12,GRAIN=13,SACK=14,TUBE=15,MIRROR=16,CPIC=17,SHEET=18;
 const uv=(x,y,w,h)=>[x/2048,y/2304,w/2048,h/2304],TENT=i=>uv(i*512,1024,512,512),SCARF=i=>uv(1025+i*64,1024,62,511),RUG=i=>uv(1536+i*256,1024,256,512),TRAY=i=>uv(i*256+3,1539,250,250),INLAY=uv(514,1538,252,252),CHESS=uv(768,1536,128,256),GAMMON=uv(896,1536,128,256),SILVER=uv(1026,1538,252,252),EYES=uv(1282,1538,252,252),PAPY=i=>uv(1537+i*128,1537,126,254);
 export function initKhan(w){
@@ -168,10 +168,10 @@ const draw=(x,y)=>{at={x,y};const near=(X,Y)=>Math.hypot(X-x,Y-y)<RR;for(const m
  for(const[X,Y,a,wd]of D.fill)if(near(X,Y))put(M.front[5],X,Y,gy(X+Math.sin(a)*.4,Y-Math.cos(a)*.4),a,[.5,wd+.01,0,5],TI[0]);
  for(const[X,Y,a,l,ty,z,h]of D.span)if(near(X,Y))put(M.span[ty],X,Y,gy(X,Y)+z,a,[h,l,0,ty],ty===2?GRN[h*16&3]:TI[h*6|0]);
  for(const[X,Y,a,h]of D.oriel)if(near(X,Y))put(M.oriel,X,Y,gy(X,Y)+3.86,a,[h,0,0,0],TI[0]);
- AT.uKo.value.set(x,-y,RR,1);for(const m of all){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;m.geometry.attributes.iV.needsUpdate=m.geometry.attributes.iT.needsUpdate=true;split(m,x,-y,phone?9:16,phone?1200:900)}};
+ AT.uKo.value.set(x,-y,RR,1);for(const m of all){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;m.geometry.attributes.iV.needsUpdate=m.geometry.attributes.iT.needsUpdate=true;split(m,x,-y,ri(phone,9,16),phone?1200:900)}};
 let fx=0,fy=0;const follow=(r,s,c)=>{if(asked||!RR||c!==w.cam)return;const x=c.matrixWorld.elements[12],y=-c.matrixWorld.elements[14];if(Math.hypot(x-at.x,y-at.y)>4&&Math.hypot(x-fx,y-fy)<RR*.7){asked=true;queueMicrotask(()=>{asked=false;if(RR)draw(x,y)})}};
 api.fill=(q,st)=>{redo=q.redo;const{x,y,R,posts}=q;if(!D)return;if(Math.hypot(x-2025,y+145)>R*.8+110){RR=0;if(M)for(const m of all){m.count=0;m.visible=false;if(m.userData.twin)m.userData.twin.visible=false}return}if(!M){build();for(const m of all)m.onBeforeRender=follow}
- fx=x;fy=y;RR=Math.min(R*.80,phone?38:78);const L=RR+R*.2,near=(X,Y)=>Math.hypot(X-x,Y-y)<L;
+ fx=x;fy=y;RR=Math.min(R*.80,ri(phone,38,78));const L=RR+R*.2,near=(X,Y)=>Math.hypot(X-x,Y-y)<L;
  for(const[X,Y,a,,kd,,,,tab,hg,h]of D.bays){if(!near(X,Y))continue;const nx=Math.sin(a),ny=-Math.cos(a),ux=-ny,uy=nx;
   if(tab)for(const o of[-.72,-.24,.24,.72]){const e=[X+ux*o+nx*.46,Y+uy*o+ny*.46,.30];posts.push(e);st.taken.push(e)}else if(hg)for(const o of[-.7,.7])posts.push([X+ux*o+nx*.14,Y+uy*o+ny*.14,.16]);
   if(h<.62||kd===0)st.emitters.push({x:X+nx,y:Y+ny,z:gy(X+nx,Y+ny)+2.1,r:1,g:.70,b:.40,s:kd===0?1.7:1.15,nx,ny,kind:'cart'})}

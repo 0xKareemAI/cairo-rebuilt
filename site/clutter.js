@@ -1,7 +1,7 @@
 // Street clutter near the viewer: overhead wires, poles, roof dishes and tanks, fruit carts, parked scooters, skips, bins,
 // bag piles, kerbs and posters. Nothing here moves: it is worked out once per street and per building, cached, and
 // refilled from life.js's detail(). Solid pieces are kept in a small grid that people, cats and the motorcycle test.
-import {split} from './lod.js';
+import {split,rg,ri} from './lod.js';
 import {hi,floors,isShop} from './facade.js';
 import {trashAt} from './open.js';
 import {KIND,vendorModels,tagMaterial,initVendors} from './vendors.js';
@@ -178,8 +178,8 @@ const dep=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dep.onBefor
 const pools={};for(const [k,a,b,far,cast,m]of[['dish',390,1300,1,0],['dishL',40,170,1,1],['tank',90,320,1,1],['stair',60,230,1,1],['scrap',30,130,1,1],['loft',4,14,1,1],['hwall',18,70,1,1],['wash',14,60,1,1],['cart',12,44,.9,1],['umb',8,40,.9,1],['crate',16,46,.7,1],['moto',28,80,.8,1],['scoot',20,56,.8,1],['bags',40,118,.8,1],['skip',12,26,1,1],['bin',16,43,.9,1],['pole',30,70,1,1],['kerb',260,900,.95,0,M.kerb],['wire',800,2400,1,0,M.wire],['bill',650,1500,.62,0,M.bill],
  // people selling in the open (vendors.js): on a phone few, and only close by
  ['shoes',4,26,.78,1],['rolls',4,22,.80,1],['books',3,20,.76,1],['veg',3,18,.80,1],['stand',4,22,.78,1],['rail',3,20,.82,1],['toys',3,16,.76,1],['balloon',3,12,.90,1],['tea',3,16,.80,1],['corn',3,16,.78,1],['fig',3,14,.82,1],['bread',3,16,.80,1],['scarf',3,18,.84,1],['souv',3,18,.76,1],['tag',24,130,.30,0,M.tag]]){
- const n=phone?a:b,open=k in KIND,g=O[k].clone(),A={};for(const [q,c]of[['iA',3],['iB',3],['iC',3],['iM',4]]){A[q]=new T.InstancedBufferAttribute(new Float32Array(n*c),c);A[q].setUsage(T.DynamicDrawUsage);g.setAttribute(q,A[q])}
- const o=new T.InstancedMesh(g,m||M.prop,n);o.frustumCulled=false;o.renderOrder=23;o.receiveShadow=true;o.castShadow=!!cast&&!phone;if(!m)o.customDepthMaterial=dep;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);G.add(o);pools[k]={o,A,n,far:phone&&open?far*.58:far,L:[]}}
+ const n=ri(phone,a,b),open=k in KIND,g=O[k].clone(),A={};for(const [q,c]of[['iA',3],['iB',3],['iC',3],['iM',4]]){A[q]=new T.InstancedBufferAttribute(new Float32Array(n*c),c);A[q].setUsage(T.DynamicDrawUsage);g.setAttribute(q,A[q])}
+ const o=new T.InstancedMesh(g,m||M.prop,n);o.frustumCulled=false;o.renderOrder=23;o.receiveShadow=true;o.castShadow=!!cast&&!phone;if(!m)o.customDepthMaterial=dep;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);G.add(o);pools[k]={o,A,n,far:open?far*rg(phone,.58,1):far,L:[]}}
 const inR=(x,y,r,f)=>{for(let i=Math.floor((x-r)/GRID);i<=Math.floor((x+r)/GRID);i++)for(let j=Math.floor((y-r)/GRID);j<=Math.floor((y+r)/GRID);j++)for(const b of grid.get(gk(i+2000,j+2000))||[]){const o=b*4;if(x>box[o]-r&&x<box[o+2]+r&&y>box[o+1]-r&&y<box[o+3]+r&&f(b))return true}return false};
 const monument=b=>BL[b][5]===9||BL[b][5]===3||BL[b][5]===4,quiet=(x,y,r)=>inR(x,y,r,monument)||!!w.L.paved?.(x,y,r),home=(x,y,r)=>HOME.some(p=>Math.abs(p[0]-x)<r&&Math.abs(p[1]-y)<r);
 const pickOf=(a,h)=>a[Math.min(a.length-1,h*a.length|0)],ONE=[1,1,1];
@@ -286,7 +286,7 @@ const fill=(x,y,R,{list,es,parked,posts})=>{if(nBL!==BL.length||SC.size>6000||HC
   if(L.length>n){HB.fill(0);const u=128/R;for(const q of L)HB[Math.min(127,q.d*u|0)]++;let j=0,t=0;while(j<128&&t+HB[j]<=n)t+=HB[j++];const lim=j/u;rf=Math.max(12,Math.min(rf,lim-R*.2));let c=0;for(const q of L)if(Math.min(127,q.d*u|0)<j)L[c++]=q;L.length=c}
   const c=L.length,m=o.instanceMatrix.array,u=A.iM.array;for(let i=0;i<c;i++){const q=L[i],j=i*16,v=i*4;if(q.M)m.set(q.M,j);else{const wr=k==='wire',cs=wr?1:Math.cos(q.a),sn=wr?0:Math.sin(q.a),s=q.s,a=s[0]||s,b=s[1]||s,d=s[2]||s;m[j]=cs*a;m[j+1]=0;m[j+2]=-sn*a;m[j+3]=0;m[j+4]=0;m[j+5]=b;m[j+6]=0;m[j+7]=0;m[j+8]=sn*d;m[j+9]=0;m[j+10]=cs*d;m[j+11]=0;m[j+12]=wr?0:q.x;m[j+13]=wr?0:q.z;m[j+14]=wr?0:-q.y;m[j+15]=1}
    A.iA.array.set(q.A,i*3);A.iB.array.set(q.B,i*3);A.iC.array.set(q.C,i*3);u[v]=q.m0;u[v+1]=q.m1;u[v+2]=rf;u[v+3]=q.m3}
-  o.count=c;for(const a of[o.instanceMatrix,A.iA,A.iB,A.iC,A.iM]){a.clearUpdateRanges();a.addUpdateRange(0,c*a.itemSize);a.needsUpdate=true}o.visible=c>0;if(o.material===M.prop)split(o,x,-y,phone?34:62,phone?2600:900)}};
+  o.count=c;for(const a of[o.instanceMatrix,A.iA,A.iB,A.iC,A.iM]){a.clearUpdateRanges();a.addUpdateRange(0,c*a.itemSize);a.needsUpdate=true}o.visible=c>0;if(o.material===M.prop)split(o,x,-y,ri(phone,34,62),phone?2600:900)}};
 // which way out of something solid: [away x, away y, 0], as life.js's solidAt answers
 const push=(x,y,r,z)=>{const o=hit(x,y,r,z);if(!o)return null;const dx=x-o.x,dy=y-o.y,f=dx*o.ux+dy*o.uy,l=dx*o.uy-dy*o.ux;return Math.abs(f)/o.hl>Math.abs(l)/o.hw?[o.ux*Math.sign(f),o.uy*Math.sign(f),0]:[o.uy*Math.sign(l),-o.ux*Math.sign(l),0]};
 return{fill,vend,hit:(x,y,m,z)=>!!hit(x,y,m,z),push,show:v=>{G.visible=v},pools,street,house}}

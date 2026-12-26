@@ -1,3 +1,4 @@
+import {rg,ri} from './lod.js';
 // People who spend time in the open places: families on a mat, rings of friends, a tea stand with its customers, men on plastic
 // chairs, children at a ball, couples strolling, photographs, tour groups with a guide, sweepers. A square is laid out once from
 // the ground map and kept; whoever is near enough is drawn as part of the same crowd object as the walkers, so there are no
@@ -95,7 +96,7 @@ export function initGather(c){const {P,NP,C,G,B,CY,part,mergeGeometries,still,bl
  const chase=(s,dt)=>{const r=s.run;r.t=(r.t||s.u*20)+dt;const go=Math.sin(r.t*.42+r.ph)>-.35?1:0;const la=(r.a??r.ph)+.45;if(s.who.some(o=>{if(!o.m.mv)return false;const a=la-o.m.n*.62,q=r.r+.12*o.m.n,x=s.x+Math.cos(a)*q+o.ox,y=s.y+Math.sin(a)*q+o.oy;return near(H1,x,y,2,p=>p.m!==o.m&&!(p.m&&p.m.mv)&&Math.hypot(p.px-x,p.py-y)<.75)}))r.v=0;else r.v=(r.v||0)+((go?1.55:0)-(r.v||0))*Math.min(1,dt*3);r.a=(r.a??r.ph)+r.v*dt/r.r;for(const o of s.who)if(o.m.mv){const a=r.a-o.m.n*.62,x=s.x+Math.cos(a)*(r.r+.12*o.m.n)+o.ox,y=s.y+Math.sin(a)*(r.r+.12*o.m.n)+o.oy,mv=Math.hypot(x-o.px,y-o.py);o.px=x;o.py=y;o.mv=mv<1?mv:0;if(r.v>.3)ang(o,Math.atan2(-Math.sin(a),-Math.cos(a)),dt*3.4);want(o,r.v>.9?'brisk':r.v>.3?'walk':'laugh')}};
  const brush=(s,dt)=>{s.t=(s.t||s.u*9)+dt;const o=s.who[0],r=s.pr[0];o.px=o.m.x+o.ox;o.py=o.m.y+o.oy;o.mv=0;const a=o.m.a+.9*Math.sin(s.t*.09);ang(o,a,dt);r.X=o.px;r.Y=o.py;r.Z=0;r.A=o.a+.30*Math.sin(s.t*2.4)};
  // ---- every frame
- const run=(dt,X,Y,fr,share,far)=>{cs++;since+=dt;if(R2.cz-gy(X,Y)>far){if(act.length){while(act.length)quit(act[0]);M0.count=0;M0.visible=false}born=0;return true}if(!born)fr=1;born=1;const R=Math.min(R2.R0,phone?120:205),n=Math.min(N,Math.round(N*share)),h=+hr.value,me=R2.me;if(fr===1){while(act.length)quit(act[0]);SX=1e9}
+ const run=(dt,X,Y,fr,share,far)=>{cs++;since+=dt;if(R2.cz-gy(X,Y)>far){if(act.length){while(act.length)quit(act[0]);M0.count=0;M0.visible=false}born=0;return true}if(!born)fr=1;born=1;const R=Math.min(R2.R0,ri(phone,120,205)),n=Math.min(N,Math.round(N*share)),h=+hr.value,me=R2.me;if(fr===1){while(act.length)quit(act[0]);SX=1e9}
   if(fr||more||Math.hypot(X-SX,Y-SY)>5||since>1.5||Math.abs(R/SR-1)>.04){since=0;SX=X;SY=Y;SR=R;more=tiles(X,Y,R,fr===1);choose(X,Y,R,n,h,fr===1)}
   lim+=Math.max(-14*dt,Math.min(14*dt,limT-lim));if(fr===1)lim=limT;
   for(let k=fr===1?1e4:4;k-->0&&pend.length;){const s=pend.shift();if(s.on||!s.go)continue;if(!enter(s)){pend.unshift(s);break}look(s,1);if(fr===1&&!s.bad)for(const o of s.who)o.f=o.b?0:1}
@@ -112,5 +113,5 @@ export function initGather(c){const {P,NP,C,G,B,CY,part,mergeGeometries,still,bl
    if(D<R2.R0*.8){const f=Math.max(0,...s.who.map(o=>o.f))*rs;if(s.pr.length&&(!s.bad||f>0))for(const p of s.pr)prop(s,p,Math.min(1,f*1.6))}}
   M0.count=np;M0.visible=np>0;if(np){M0.instanceMatrix.needsUpdate=true;for(const k in M0.A)M0.A[k].needsUpdate=true}return true};
  // the walkers and the motorcycle meet these people like any others: called when the neighbour lists are made, before anyone moves
- const TB1=[];const list=(X,Y)=>{const R=phone?95:210;for(const s of act){if(Math.hypot(s.x-X,s.y-Y)>R+(s.L||0))continue;if(s.go)for(const o of s.who)if(!o.b)add(H1,o.px,o.py,2,o);for(const p of s.pr)if(p.solid&&!s.bad){const q=p.o||(p.o={px:p.x,py:p.y,z:gy(p.x,p.y)+.1,e:s.e,s,spot:s,sp:0,cr:0,f:1});add(H1,p.x,p.y,2,q)}}};
+ const TB1=[];const list=(X,Y)=>{const R=ri(phone,95,210);for(const s of act){if(Math.hypot(s.x-X,s.y-Y)>R+(s.L||0))continue;if(s.go)for(const o of s.who)if(!o.b)add(H1,o.px,o.py,2,o);for(const p of s.pr)if(p.solid&&!s.bad){const q=p.o||(p.o={px:p.x,py:p.y,z:gy(p.x,p.y)+.1,e:s.e,s,spot:s,sp:0,cr:0,f:1});add(H1,p.x,p.y,2,q)}}};
  return{run,list,Q,act,shut,forget(){while(act.length)quit(act[0]);scenes.clear();SX=1e9},stat:()=>{const o={};let n=0;for(const s of act)for(const q of s.who)if(q.v>.1){n++;o[s.k]=(o[s.k]||0)+1}return{n,slots:N-idle.length,scenes:act.length,lim:Math.round(lim),...o}}}}
