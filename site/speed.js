@@ -27,7 +27,7 @@ export function initSpeed({R,S,cam,phone}){
  const view=()=>{const e=cam.matrixWorld.elements;px=e[12];py=e[13];pz=e[14];far=S.fog?S.fog.far*1.01:1e9;main=true};
  // ---- an even beat. On a 120 Hz screen a picture that takes 13 ms would come after 2 beats, then 3, then 2: that is what looks like stutter. So every picture gets the same number of beats
  let lr=0,ld=0,hz=[],T0=16.7,div=1,easy=0;
- const beat=now=>{const g=now-lr;lr=now;if(g>2&&g<40){hz.push(g);if(hz.length>=90){hz.sort((a,b)=>a-b);T0=Math.max(4,hz[18]);hz=[];const n=Math.max(1,Math.round(16.67/T0));div=easy===1?1:n}}if(now-ld<div*T0-T0*.5)return false;ld=now;return true};
+ const beat=now=>{const g=now-lr;lr=now;if(g>2&&g<40){hz.push(g);if(hz.length>=90){hz.sort((a,b)=>a-b);T0=Math.min(16.9,Math.max(4,hz[18]));hz=[];const n=Math.max(1,Math.round(16.67/T0));div=easy===1?1:n}}if(now-ld<div*T0-T0*.5)return false;ld=now;return true};
  // ---- how long the graphics chip needs, where the browser tells
  const gl=R.getContext(),X=gl.getExtension&&gl.getExtension('EXT_disjoint_timer_query_webgl2'),Q=[];let qn=0,gpu=0,open=null;
  const begin=()=>{if(X&&++qn%12===0&&Q.length<4){open=gl.createQuery();gl.beginQuery(X.TIME_ELAPSED_EXT,open)}},end=()=>{if(open){gl.endQuery(X.TIME_ELAPSED_EXT);Q.push(open);open=null}while(Q.length&&gl.getQueryParameter(Q[0],gl.QUERY_RESULT_AVAILABLE)){const q=Q.shift();if(!gl.getParameter(X.GPU_DISJOINT_EXT)){const v=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gpu=gpu?gpu*.7+v*.3:v}gl.deleteQuery(q)}};
