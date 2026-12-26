@@ -153,8 +153,8 @@ const RN=phone?1300:3000;let queue=[],tick=0;const td=t=>Math.hypot(t.x-cam.posi
 // too slow: first fewer pixels, then simpler effects, then a lighter street
 // one mistake in one picture must never stop the game: it is written down and the next picture comes
 let oopsN=0;const oops=e=>{if(oopsN++<5)console.error(e)};
-let lite=0,was=null;const LV={cpu(){if(lite>=3)return false;lite++;if(lite===2)dyn=false;life.lighten();return'crowd'},gpu(){if(!post)return false;was=null;if(scl*pr>(phone?.95:1.0)){scl*=.86;size();return'size'}if(post.q>1){post.q--;scl=Math.min(1,scl*1.06);size();return'effects'}if(scl*pr>.86){scl*=.9;size();return'size'}if(post.q>0){post.q--;return'effects'}if(scl*pr>.7){scl*=.9;size();return'size'}return false},
- more(){if(!post)return false;was=[scl,post.q];const m=Math.min(1,(phone?1.25:1.6)/pr);if(scl<m*.97){scl=Math.min(m,scl*1.14);size();return true}if(post.q<(weak?Math.max(1,post.max-1):post.max)){post.q++;size();return true}return false},back(){if(was){[scl,post.q]=was;size();was=null}}};
+let lite=0;const LV={cpu(){if(lite>=3)return false;lite++;if(lite===2)dyn=false;life.lighten();return'crowd'},gpu(){if(!post)return false;if(scl*pr>(phone?.95:1.0)){scl*=.86;size();return'size'}if(post.q>1){post.q--;scl=Math.min(1,scl*1.06);size();return'effects'}if(scl*pr>.86){scl*=.9;size();return'size'}if(post.q>0){post.q--;return'effects'}if(scl*pr>.7){scl*=.9;size();return'size'}return false},
+ more(){if(!post)return false;const m=Math.min(1,(phone?1.25:1.6)/pr);if(scl<m*.97){scl=Math.min(m,scl*1.14);size();return true}if(post.q<(weak?Math.max(1,post.max-1):post.max)){post.q++;size();return true}return false},keep:()=>[scl,post?post.q:0],put(k){if(post){[scl,post.q]=k;size()}}};
 const sP=new T.Vector3(1e9,0,0);let sF=0;const stream=(ms)=>{if(tick++%20===0||sP.distanceToSquared(cam.position)>2e4||Math.abs(S.fog.far-sF)>300){sP.copy(cam.position);sF=S.fog.far;queue=[];const far=S.fog.far+420;for(const t of tiles.values()){const d=td(t);if(t.m&&d>RN+700)drop(t);if(t.m)t.m.visible=d<far;else if(d<RN)queue.push(t);if(t.fn!==t.list.length)queue.push(t);if(t.f)t.f.visible=(!t.m||!bmat.visible)&&d<far}queue.sort((a,b)=>td(b)-td(a))}
  const s=performance.now();while(queue.length&&performance.now()-s<ms){const t=queue.pop();if(t.fn!==t.list.length)buildFar(t);else if(!t.m)buildTile(t);if(t.f)t.f.visible=!t.m||!bmat.visible;dirty=Math.max(dirty,2);shR=0}};
 {let d=0;for(const t of tiles.values()){buildFar(t);if(++d%12===0){say('Building the city',d/tiles.size*.55);await rest()}}}
@@ -182,7 +182,7 @@ wear.start(world,life);
 const tq=initTahrir({...world,FL,wp,mons},TQ);onF.push(tq.frame);
 onF.push(initNile({...world,life,FL,tiles,drop},nileD).update);
 const gez=initGezira({...world,get},life);onF.push(gez.update);
-{const AD=initAds(Object.assign(world,{life,more:()=>more,BR:typeof BR==='undefined'?null:BR}));onF.push(()=>AD.step(ctl.target,riding))} // billboards
+{const AD=initAds(Object.assign(world,{life,more:()=>more,BR:typeof BR==='undefined'?null:BR}));onF.push(()=>AD.step(ctl.target,riding||flying))} // billboards
 // koshks, food carts, the landmark shops and the river's lamps light their surroundings at night
 world.lights.add((x,z,R,emit)=>{for(const e of world.stores.emitters)if(e.kind==='koshk'||e.kind==='cart'||e.kind==='landmark')emit([e.x,-e.y,e.z,e.kind==='landmark'?11:7,e.r*e.s*2.2,e.g*e.s*2.2,e.b*e.s*2.2,0,0,1,0,Math.max(1.5,e.z-gy(e.x,e.y))]);
  for(const e of life.nile.lights)if(Math.abs(e.x-x)<R&&Math.abs(e.z-z)<R){const h=e.y-gy(e.x,-e.z),k=e.strength*(h>4?30:6);emit([e.x,e.z,e.y,h>4?14:8,e.color[0]*k,e.color[1]*k,e.color[2]*k,0,0,1,0,Math.max(1.4,h)])}});

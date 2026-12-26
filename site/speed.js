@@ -31,11 +31,13 @@ export function initSpeed({R,S,cam,phone}){
  // ---- how long the graphics chip needs, where the browser tells
  const gl=R.getContext(),X=gl.getExtension&&gl.getExtension('EXT_disjoint_timer_query_webgl2'),Q=[];let qn=0,gpu=0,open=null;
  const begin=()=>{if(X&&++qn%12===0&&Q.length<4){open=gl.createQuery();gl.beginQuery(X.TIME_ELAPSED_EXT,open)}},end=()=>{if(open){gl.endQuery(X.TIME_ELAPSED_EXT);Q.push(open);open=null}while(Q.length&&gl.getQueryParameter(Q[0],gl.QUERY_RESULT_AVAILABLE)){const q=Q.shift();if(!gl.getParameter(X.GPU_DISJOINT_EXT)){const v=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gpu=gpu?gpu*.7+v*.3:v}gl.deleteQuery(q)}};
- // ---- which part is too slow, and what to do about it
- let n=0,sum=0,cpu=0,good=0,skip=3,top=1e9,last=null,ups=0,log=[];
- const reset=()=>{n=sum=cpu=0;good=0;skip=3;top=1e9;ups=0;last=null;easy=0};
- // less: {cpu(), gpu()} each make one thing cheaper and say whether anything was left to do; more() makes the picture finer
- const judge=(gap,work,L)=>{if(gap>200){n=sum=cpu=0;return}n++;sum+=gap;cpu+=work;if(n<50)return;const a=sum/n,c=cpu/n,goal=div*T0;n=sum=cpu=0;if(skip>0){skip--;return}
-  if(a>goal*1.09){good=0;if(easy===1){easy=2;div=Math.max(1,Math.round(16.67/T0));skip=2;return}if(last==='up'){L.back();top=0;last=null;skip=1;return}const heavy=c>goal*.55&&!(gpu>goal*.75&&gpu>c*1.35),did=heavy?L.cpu()||L.gpu():L.gpu()||L.cpu();log.push([+a.toFixed(1),+c.toFixed(1),+gpu.toFixed(1),heavy?'cpu':'gpu',did]);last='down';skip=1;return}
-  if(++good>=5){good=0;const room=gpu?gpu<goal*.62:c<goal*.45;if(!phone&&div>1&&!easy&&c<T0*.55&&gpu&&gpu<T0*.6){easy=1;return}if(room&&top&&ups<6&&L.more()){ups++;last='up';skip=1;log.push([+a.toFixed(1),+c.toFixed(1),+gpu.toFixed(1),'up'])}else last=null}else if(last==='up'&&good>=2)last=null};
+ // ---- which part is too slow, and what to do about it. Each step is a trial: one that brings nothing is taken back, so the picture is never made coarser for no gain
+ let gaps=[],cpu=0,good=0,skip=3,trial=null,noUp=0,ups=0,no={cpu:0,gpu:0},log=[];
+ const clear=()=>{gaps=[];cpu=0},reset=()=>{clear();good=0;skip=3;trial=null;noUp=ups=0;no={cpu:0,gpu:0};easy=0},note=(a,c,...w)=>{log.push([+a.toFixed(1),+c.toFixed(1),+gpu.toFixed(1),...w]);if(log.length>40)log.shift()};
+ // less: {cpu(), gpu()} each make one thing cheaper and say whether anything was left to do; more() makes the picture finer; keep() and put() remember and restore it
+ const judge=(gap,work,L)=>{if(gap>200){clear();return}gaps.push(gap);cpu+=work;if(gaps.length<54)return;const c=cpu/gaps.length,goal=div*T0;gaps.sort((x,y)=>x-y);let a=0;for(let i=0;i<48;i++)a+=gaps[i];a/=48;clear();if(skip>0){skip--;return}
+  if(noUp>0)noUp--;if(no.cpu>0)no.cpu--;if(no.gpu>0)no.gpu--;
+  if(trial){const t=trial;trial=null;if(t.up){if(a>goal*1.07){L.put(t.s);noUp=45;skip=1;note(a,c,'back');return}}else if(a>t.a*.975&&t.a<goal*1.4){no[t.k]=18;if(t.k==='gpu'){L.put(t.s);skip=1;note(a,c,'no gain');return}}}
+  if(a>goal*1.08){good=0;if(easy===1){easy=2;div=Math.max(1,Math.round(16.67/T0));skip=2;return}const heavy=c>goal*.55&&!(gpu>goal*.75&&gpu>c*1.35);for(const k of heavy?['cpu','gpu']:['gpu','cpu']){if(no[k])continue;const s=L.keep(),did=L[k]();if(did){trial={a,k,s};skip=1;note(a,c,k,did);return}}return}
+  if(++good>=4){good=0;if(!phone&&div>1&&!easy&&c<T0*.55&&gpu&&gpu<T0*.6){easy=1;return}if(!noUp&&ups<12&&(gpu?gpu<goal*.8:c<goal*.45)){const s=L.keep();if(L.more()){ups++;trial={up:1,s};skip=1;note(a,c,'up')}}}};
  return{ground,flip,view,beat,begin,end,judge,reset,done(){main=false},get info(){return{hz:Math.round(1e3/T0),div,gpu:+gpu.toFixed(1),log}}}}
