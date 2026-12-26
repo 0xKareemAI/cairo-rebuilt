@@ -18,3 +18,7 @@ export const split=(m,x,z,r,gain=900)=>{let w=m.userData.twin;if(w===undefined){
  m.count=c;w.count=f;m.visible=c>0;w.visible=f>0;for(const [o,k] of[[m,c],[w,f]]){const L=[o.instanceMatrix,...at.map(q=>o===m?q[0]:q[1])];for(const a of L){a.clearUpdateRanges();a.addUpdateRange(0,Math.max(1,k)*a.itemSize);a.needsUpdate=true}}};
 // a big instanced set of still things: draw only the ones that the haze does not hide
 export const nearby=(m,S)=>{const all=m.instanceMatrix.array.slice(),n=m.count;let x=1e9,z=1e9,F=0;return p=>{const f=S.fog.far;if(Math.hypot(p.x-x,p.z-z)<160&&Math.abs(f-F)<F*.1)return;x=p.x;z=p.z;F=f;const R=(f+260)**2,a=m.instanceMatrix.array;let c=0;for(let i=0;i<n;i++){const dx=all[i*16+12]-x,dz=all[i*16+14]-z;if(dx*dx+dz*dz<R){for(let q=0;q<16;q++)a[c*16+q]=all[i*16+q];c++}}m.count=c;m.visible=c>0;m.instanceMatrix.needsUpdate=true}};
+
+// All that an instanced mesh needs for each copy, side by side in one buffer: one upload per picture instead of one for every kind of number. defs: [[name, size], ...]
+export const pack=(m,cap,defs)=>{const st=16+defs.reduce((s,d)=>s+d[1],0),b=new T.InstancedInterleavedBuffer(new Float32Array(cap*st),st).setUsage(T.DynamicDrawUsage);m.instanceMatrix=new T.InterleavedBufferAttribute(b,16,0);let o=16;for(const [k,n] of defs){m.geometry.setAttribute(k,new T.InterleavedBufferAttribute(b,n,o));o+=n}m.pk=b;return b},
+ sendPack=m=>{const b=m.pk;b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.stride);b.needsUpdate=true};

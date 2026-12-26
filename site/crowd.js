@@ -1,6 +1,7 @@
 // The people of the street: 29 different bodies on one shared skeleton, bent on the graphics card, dressed in any
 // colour, with bags, glasses, caps and phones. Behaviour (cafés, groups, crossing the road) is in the second half.
 import * as T from 'three';
+import {pack,sendPack} from './lod.js';
 import {initGround,NBR,RAMP} from './plaza.js';
 import {initGather} from './gather.js';
 const V3=(x,y,z)=>new T.Vector3(x,y,z),ANC=7,CAP=28,EYE=29,GRIP=30,GLASS=31,PHONE=32,TORSO=33,TEL=34;
@@ -39,8 +40,8 @@ export class Crowd{constructor(S,M,n,shade,{phone=false,near=20,far=230}={}){Obj
   this.cl=Object.values(M.clip);this.ci=Object.fromEntries(this.cl.map((c,i)=>[c.n,i]));
   this.look=new Float32Array(n*LK*4);const lt=this.lt=new T.DataTexture(this.look,LK,n,T.RGBAFormat,T.FloatType);lt.needsUpdate=true;
   const u=this.u={uPose:{value:M.tex},uPS:{value:new T.Vector2(1/M.Wd,1/M.Ht)},uLook:{value:lt},uSkin:{value:M.map}};
-  const inst=(g,cap)=>{const A={};for(const [k,c] of[['iP',4],['iF',1],['iV',3]]){A[k]=new T.InstancedBufferAttribute(new Float32Array(cap*c),c);A[k].setUsage(T.DynamicDrawUsage);g.setAttribute(k,A[k])}return A};
-  const add=(g,mat,cap,dep,cast)=>{const m=new T.InstancedMesh(g,mat,cap);m.A=inst(g,cap);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.renderOrder=23;m.receiveShadow=true;m.castShadow=cast;if(dep)m.customDepthMaterial=dep;m.count=0;m.visible=false;S.add(m);return m};
+  // sixteen numbers of place, then iP (4), iF, iV (3) and, for things worn, iC (3)
+  const add=(g,mat,cap,dep,cast,col)=>{const m=new T.InstancedMesh(g,mat,1);pack(m,cap,[['iP',4],['iF',1],['iV',3],...col?[['iC',3]]:[]]);m.frustumCulled=false;m.renderOrder=23;m.receiveShadow=true;m.castShadow=cast;if(dep)m.customDepthMaterial=dep;m.count=0;m.visible=false;S.add(m);return m};
   const sk=`float yA=(iP.y+.5)*uPS.y;b0=b1=b2=vec4(0.);float ka=1.-iP.w;for(int i=0;i<4;i++)if(aW[i]>.004)bn(aB[i],aW[i]*ka,yA);if(iP.w>0.){float yB=(iP.z+.5)*uPS.y;for(int i=0;i<4;i++)if(aW[i]>.004)bn(aB[i],aW[i]*iP.w,yB);}
    vec4 l5=texelFetch(uLook,ivec2(5,int(iP.x)),0);`,hd='uniform highp sampler2D uLook;'+POSE+'attribute vec4 iP;attribute vec2 aT;attribute vec4 aR;attribute vec4 aB,aW;\n',
   body='vec3 rp=position+normal*vec3(1.,.25,1.)*(aR.y/255.*l5.x);vec3 transformed=vec3(dot(b0,vec4(rp,1.)),dot(b1,vec4(rp,1.)),dot(b2,vec4(rp,1.)));';
@@ -55,7 +56,7 @@ export class Crowd{constructor(S,M,n,shade,{phone=false,near=20,far=230}={}){Obj
   // ---- things worn and carried
   const am=shade(new T.MeshStandardMaterial({roughness:.7,side:T.DoubleSide}),'attribute float iF;attribute vec3 iV;attribute vec4 aK;varying vec3 vMv,vTc;varying float vFd,vGl;\n','vMv=iV;vFd=iF;vTc=aK.a>.5&&aK.a<1.5?aK.rgb*iC:aK.rgb;vGl=aK.a;vP=(instanceMatrix*vec4(transformed,1.)).xyz;','varying vec3 vTc;varying float vFd,vGl;\n','if(fract(52.9829189*fract(dot(gl_FragCoord.xy+uFr,vec2(.06711056,.00583715))))>vFd)discard;diffuseColor.rgb=vTc;if(vGl>1.5)gR=.1;gS=.6;','if(vGl>2.5)totalEmissiveRadiance+=vec3(.55,.7,.95)*(.10+.5*uNight);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.70)*.10*uNight;'),ao=am.onBeforeCompile;am.defines.MOVING='';
   const ap=s=>{Object.assign(s.uniforms,u);s.vertexShader=POSE+'attribute vec4 iP;attribute vec3 iC;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','b0=b1=b2=vec4(0.);bn(iP.x,1.-iP.w,(iP.y+.5)*uPS.y);if(iP.w>0.)bn(iP.x,iP.w,(iP.z+.5)*uPS.y);vec3 objectNormal=normalize(vec3(dot(b0.xyz,normal),dot(b1.xyz,normal),dot(b2.xyz,normal)));').replace('#include <begin_vertex>','vec3 transformed=vec3(dot(b0,vec4(position,1.)),dot(b1,vec4(position,1.)),dot(b2,vec4(position,1.)));')};am.onBeforeCompile=s=>{ao(s);ap(s)};am.customProgramCacheKey=()=>'crowda';
-  const na=phone?46:130;this.am=wear().map(([g,bone])=>{const c=new T.InstancedBufferAttribute(new Float32Array(na*3),3);g.setAttribute('iC',c);const m=add(g,am,na,null,false);m.A.iC=c;m.bone=bone;return m});this.ac=new Float32Array(n*this.am.length*3).fill(1);this.farA=phone?20:46}
+  const na=phone?46:130;this.am=wear().map(([g,bone])=>{const m=add(g,am,na,null,false,true);m.bone=bone;return m});this.ac=new Float32Array(n*this.am.length*3).fill(1);this.farA=phone?20:46}
  set visible(v){this.on=v;for(const m of this.all())m.visible=v&&m.count>0}get visible(){return this.on}
  *all(){for(const l of this.m)yield*l;yield*this.am}
  shadows(v){for(const l of this.m)l[0].castShadow=v}
@@ -71,10 +72,10 @@ export class Crowd{constructor(S,M,n,shade,{phone=false,near=20,far=230}={}){Obj
  flush(cam){const e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],fx=-e[8],fy=-e[9],fz=-e[10],M=this.mats,N2=this.near**2,F2=this.far**2,A2=this.farA**2,na=this.am.length;for(const l of this.m){l[0].count=l[1].count=0}for(const m of this.am)m.count=0;
   for(let i=0;i<this.count;i++){const o=i*16;if(M[o+5]===0)continue;const dx=M[o+12]-cx,dy=M[o+13]+.9-cy,dz=M[o+14]-cz,d=dx*dx+dy*dy+dz*dz;if(d>F2)continue;if(d>150&&dx*fx+dy*fy+dz*fz<-3)continue;const kd=this.kinds[this.kind[i]],l=this.m[this.kind[i]];let m=l[d<N2?0:1];if(m.count>=m.instanceMatrix.count)m=l[1];
    const ca=this.cl[this.ca[i]],cb=this.cl[this.cb[i]],ra=ca.row+this.ta[i]*ca.f,rb=cb.row+this.tb[i]*cb.f,w=this.mx[i],mx=w*w*(3-2*w),p=i*3,pm=this.pm,vx=M[o+12]-pm[p],vy=M[o+13]-pm[p+1],vz=M[o+14]-pm[p+2],ok=vx*vx+vy*vy+vz*vz<9;
-   this.put(m,o,i,ra,rb,mx,this.fd[i],ok?vx:0,ok?vy:0,ok?vz:0);if(d<A2&&this.acc[i])for(let a=0;a<na;a++)if(this.acc[i]>>a&1){const q=this.am[a];if(q.count<q.instanceMatrix.count){q.A.iC.array.set(this.ac.subarray((i*na+a)*3,(i*na+a)*3+3),q.count*3);const t=Math.min(1,(this.farA-Math.sqrt(d))/(this.farA*.2));this.put(q,o,kd.col+q.bone*3,ra,rb,mx,this.fd[i]*t,ok?vx:0,ok?vy:0,ok?vz:0)}}}
-  for(const m of this.all()){m.visible=this.on&&m.count>0;if(m.count)for(const b of[m.instanceMatrix,m.A.iP,m.A.iF,m.A.iV,m.A.iC])if(b){b.clearUpdateRanges();b.addUpdateRange(0,m.count*b.itemSize);b.needsUpdate=true}}
+   this.put(m,o,i,ra,rb,mx,this.fd[i],ok?vx:0,ok?vy:0,ok?vz:0);if(d<A2&&this.acc[i])for(let a=0;a<na;a++)if(this.acc[i]>>a&1){const q=this.am[a];if(q.count<q.instanceMatrix.count){{const c=q.count*27+24,s=(i*na+a)*3,X=q.pk.array;X[c]=this.ac[s];X[c+1]=this.ac[s+1];X[c+2]=this.ac[s+2]}const t=Math.min(1,(this.farA-Math.sqrt(d))/(this.farA*.2));this.put(q,o,kd.col+q.bone*3,ra,rb,mx,this.fd[i]*t,ok?vx:0,ok?vy:0,ok?vz:0)}}}
+  for(const m of this.all()){m.visible=this.on&&m.count>0;if(m.count)sendPack(m)}
   const pm=this.pm;for(let i=0;i<this.count;i++){const o=i*16+12,p=i*3;pm[p]=M[o];pm[p+1]=M[o+1];pm[p+2]=M[o+2]}}
- put(m,o,x,ra,rb,mx,f,vx,vy,vz){const j=m.count++,A=m.instanceMatrix.array,M=this.mats,q=j*16;for(let k=0;k<16;k++)A[q+k]=M[o+k];const P=m.A.iP.array,V=m.A.iV.array;P[j*4]=x;P[j*4+1]=ra;P[j*4+2]=rb;P[j*4+3]=mx;m.A.iF.array[j]=f;V[j*3]=vx;V[j*3+1]=vy;V[j*3+2]=vz}}
+ put(m,o,x,ra,rb,mx,f,vx,vy,vz){const A=m.pk.array,M=this.mats,q=m.count++*m.pk.stride;for(let k=0;k<16;k++)A[q+k]=M[o+k];A[q+16]=x;A[q+17]=ra;A[q+18]=rb;A[q+19]=mx;A[q+20]=f;A[q+21]=vx;A[q+22]=vy;A[q+23]=vz}}
 // what can be worn or carried; each piece is modelled around the bone it hangs on
 export const A={TAQIYA:0,CAP:1,TURBAN:2,GLASSES:3,SHADES:4,BAG:5,PACK:6,HANDBAG:7,PHONE:8,TEA:9,VEIL:10,CALL:11};
 function wear(){const P=[];const G=(g,r,gg,b,a=0,f)=>{g=g.index?g.toNonIndexed():g;if(f)f(g);g.deleteAttribute('uv');const n=g.attributes.position.count,k=new Float32Array(n*4);for(let i=0;i<n;i++)k.set([r,gg,b,a],i*4);g.setAttribute('aK',new T.BufferAttribute(k,4));return g},J=l=>{const n=l.reduce((s,g)=>s+g.attributes.position.count,0),o=new T.BufferGeometry();for(const [k,c] of[['position',3],['normal',3],['aK',4]]){const a=new Float32Array(n*c);let p=0;for(const g of l){a.set(g.attributes[k].array,p);p+=g.attributes[k].array.length}o.setAttribute(k,new T.BufferAttribute(a,c))}return o};
