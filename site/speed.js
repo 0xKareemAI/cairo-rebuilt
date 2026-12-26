@@ -19,7 +19,7 @@ export function initSpeed({R,S,cam,phone}){
   const m=sky.material;m.stencilWrite=true;m.stencilFunc=T.EqualStencilFunc;m.stencilRef=0;sky.renderOrder=90;for(const c of [...C])if(c.isMesh)coat(c)};
  // ---- unmoving things keep their place until something about them changes
  const um=T.Object3D.prototype.updateMatrixWorld,C=S.children;
- S.updateMatrixWorld=function(force){if(force||this.matrixWorldNeedsUpdate)return um.call(this,force);for(let i=0;i<C.length;i++){const c=C[i];if(!c.visible)continue;if(c.isInstancedMesh&&!c.frustumCulled&&!c.__all){c.__all=true;c.frustumCulled=true}
+ S.updateMatrixWorld=function(force){if(force||this.matrixWorldNeedsUpdate)return um.call(this,force);for(let i=0;i<C.length;i++){const c=C[i];if(!c.visible)continue;if(!c.__w&&api.fresh&&!c.isLight){c.__w=true;api.fresh(c)}if(c.isInstancedMesh&&!c.frustumCulled&&!c.__all){c.__all=true;c.frustumCulled=true}
    if(c.children.length||!c.isMesh||!c.matrixAutoUpdate){c.updateMatrixWorld(false);continue}const p=c.position,q=c.quaternion,s=c.scale,k=c.__s;
    if(k&&k[0]===p.x&&k[1]===p.y&&k[2]===p.z&&k[3]===q.x&&k[4]===q.y&&k[5]===q.z&&k[6]===q.w&&k[7]===s.x&&k[8]===s.y&&k[9]===s.z){if(c.__n<99)c.__n++;continue}
    if(!k&&coats)coat(c);const w=k||(c.__s=new Float64Array(10));w[0]=p.x;w[1]=p.y;w[2]=p.z;w[3]=q.x;w[4]=q.y;w[5]=q.z;w[6]=q.w;w[7]=s.x;w[8]=s.y;w[9]=s.z;c.__n=0;c.__ws=undefined;c.updateMatrixWorld(true)}};
@@ -40,4 +40,5 @@ export function initSpeed({R,S,cam,phone}){
   if(trial){const t=trial;trial=null;if(t.up){if(a>goal*1.07){L.put(t.s);noUp=45;skip=1;note(a,c,'back');return}}else if(a>t.a*.975&&t.a<goal*1.4){no[t.k]=18;if(t.k==='gpu'){L.put(t.s);skip=1;note(a,c,'no gain');return}}}
   if(a>goal*1.08){good=0;if(easy===1){easy=2;div=Math.max(1,Math.round(16.67/T0));skip=2;return}const heavy=c>goal*.55&&!(gpu>goal*.75&&gpu>c*1.35);for(const k of heavy?['cpu','gpu']:['gpu','cpu']){if(no[k])continue;const s=L.keep(),did=L[k]();if(did){trial={a,k,s};skip=1;note(a,c,k,did);return}}return}
   if(++good>=4){good=0;if(!phone&&div>1&&!easy&&c<T0*.55&&gpu&&gpu<T0*.6){easy=1;return}if(!noUp&&ups<12&&(gpu?gpu<goal*.8:c<goal*.45)){const s=L.keep();if(L.more()){ups++;trial={up:1,s};skip=1;note(a,c,'up')}}}};
- return{ground,flip,view,beat,begin,end,judge,reset,done(){main=false},get info(){return{hz:Math.round(1e3/T0),div,gpu:+gpu.toFixed(1),log}}}}
+ const api={fresh:null,ground,flip,view,beat,begin,end,judge,reset,done(){main=false},get info(){return{hz:Math.round(1e3/T0),div,gpu:+gpu.toFixed(1),log}}};
+ return api}
