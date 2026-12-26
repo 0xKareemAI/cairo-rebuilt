@@ -1,0 +1,4 @@
+// A tiny local server:  npm start
+import{createServer}from'node:http';import{readFile}from'node:fs/promises';import{extname,normalize}from'node:path';
+const D=new URL('../site/',import.meta.url),T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.txt':'text/plain'},port=+process.env.PORT||8080;
+createServer(async(q,r)=>{const p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^[/\\]+/,'')||'index.html';if(p.includes('..')){r.writeHead(403).end();return}try{const b=await readFile(new URL(p,D));r.writeHead(200,{'content-type':T[extname(p)]||'application/octet-stream','cache-control':'no-cache'}).end(b)}catch{r.writeHead(404).end('Not found')}}).listen(port,()=>console.log(`Cairo is running at http://localhost:${port}`));

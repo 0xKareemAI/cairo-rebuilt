@@ -1,0 +1,7 @@
+* text=auto
+*.js text eol=lf
+*.json -text
+*.webp binary
+*.woff2 binary
+*.png binary
+*.jpg binary

@@ -1,0 +1,14 @@
+{
+  "name": "cairo-rebuilt",
+  "version": "1.0.0",
+  "description": "A playable 3D Cairo in the browser: ride a motorcycle, fly as a kite, from Khan el-Khalili to the pyramids.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "pack": "node tools/pack.mjs",
+    "test": "node test/fly.mjs"
+  },
+  "devDependencies": { "three": "0.170.0" }
+}
