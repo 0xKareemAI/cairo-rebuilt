@@ -7,14 +7,16 @@ const hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join(
 const words=()=>{const done=state==='done'||saved&&state==='idle';
  if(state==='busy')return[`Saving the game… ${pc}%`,'Keep this page open. You can play while it saves.'];
  if(state==='stop')return['Carry on saving','The download stopped. What you have so far is kept.'];
+ if(state==='no')return['Can’t save here','This browser doesn’t allow it. Open the page in Chrome, Edge or Safari.'];
  if(state==='full')return['Try again','There isn’t enough free space on this device.'];
  if(state==='next')return['Saved for offline','An update is ready. It starts the next time you open the game.'];
  if(done)return bip?['Install as an app','Saved. It works with no internet.']:['Saved for offline',ios&&!app?'To get an icon, tap Share, then Add to Home Screen.':'It works with no internet.'];
  return[bip?'Install and play offline':'Save to play offline',`Keeps the whole game on this device${mb?`, about ${mb} MB`:''}.`]};
-const draw=()=>{const[a,b]=words(),idle=state==='busy'||(state==='done'||state==='next'||saved&&state==='idle')&&!bip;for(const o of ui){o.a.textContent=a;o.b.textContent=b;o.btn.disabled=idle;o.btn.style.setProperty('--p',state==='busy'?pc+'%':'0%');if(o.del)o.del.hidden=!saved||state==='busy'}};
+const draw=()=>{const[a,b]=words(),idle=state==='busy'||state==='no'||(state==='done'||state==='next'||saved&&state==='idle')&&!bip;for(const o of ui){o.a.textContent=a;o.b.textContent=b;o.btn.disabled=idle;o.btn.style.setProperty('--p',state==='busy'?pc+'%':'0%');if(o.del)o.del.hidden=!saved||state==='busy'}};
 const get=async(p,h)=>{for(let i=0;;i++){const u=p==='index.html'?'./':p,r=await fetch(u+(navigator.serviceWorker.controller||i?'?fresh='+h[0]:''),{cache:'no-cache'});if(!r.ok)throw Error(p+' '+r.status);const b=await r.arrayBuffer();if(hex(await crypto.subtle.digest('SHA-256',b))===h[0])return new Response(b,{headers:{'content-type':r.headers.get('content-type')||'application/octet-stream'}});if(i)throw Error('changed '+p)}};
 const news=async()=>{const r=await fetch('pack.json',{cache:'no-store'});if(!r.ok)throw Error('pack');return r.json()};
-let run=null;const save=(quiet)=>run||(run=(async()=>{const c=await caches.open(C),had=await c.match(at('_pack')),l=await news();if(had&&(await had.json()).v===l.v)return;
+let run=null;const save=(quiet)=>run||(run=(async()=>{if(!await navigator.serviceWorker.getRegistration())try{await navigator.serviceWorker.register('sw.js')}catch(e){if(!quiet&&navigator.onLine){state='no';draw();return}throw e}
+ const c=await caches.open(C),had=await c.match(at('_pack')),l=await news();if(had&&(await had.json()).v===l.v)return;
  if(!quiet){state='busy';draw()}const all=Object.entries(l.files),sum=all.reduce((s,[,h])=>s+h[1],0);let got=0,i=0;navigator.storage?.persist?.().catch(()=>{});
  const work=async()=>{while(i<all.length){const[p,h]=all[i++],k=at('_f/'+h[0]);if(!await c.match(k))await c.put(k,await get(p,h));got+=h[1];if(!quiet){pc=Math.min(99,Math.floor(got/sum*100));draw()}}};
  const q=await Promise.allSettled([1,2,3,4,5].map(work)),bad=q.find(r=>r.status==='rejected');if(bad)throw bad.reason;
