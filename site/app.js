@@ -211,7 +211,7 @@ const go=(k,now)=>{const p=PL[k];if(p[5]&&!giza){want=k;$('tip').textContent='Lo
  if(now||calm){fly=null;cam.position.copy(P);ctl.target.copy(Q);dirty=3}else{ctl.stop();fly={t:performance.now(),p:cam.position.clone(),q:ctl.target.clone(),P,Q,ms:clamp(cam.position.distanceTo(P)*.55,1800,6500)}}};
 // where the automatic setting starts: a step lower on graphics chips that share the computer's memory
 await breath();const weak=(()=>{try{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));return phone?/Mali-[GT][0-7]\d\b|Adreno \(TM\) [3-6]\d\d|PowerVR/.test(n):/Intel(?!.*Arc)|UHD|Iris|Adreno|Radeon\(TM\) (Graphics|Vega)|Mali/.test(n)}catch{return false}})();
-function autoQ(){post.q=weak?Math.max(1,post.max-1):post.max;scl=phone?weak?.66:.80:Math.min(1,(weak?1.05:1.35)/pr)}
+function autoQ(){post.q=weak?Math.max(1,post.max-1):post.max;scl=phone?weak?.66:.80:Math.min(1,(weak?1.05:1.35)/pr,Math.max(.72,Math.sqrt((weak?.72e6:2.6e6)/(innerWidth*innerHeight)))/pr)}// so many pixels a chip of that kind can fill in time
 let ui=null;const setQ=v=>{qual=v;if(!post)return;if(v==='auto'){SP?.reset();autoQ()}else{post.q=(phone?[0,1,2]:[0,2,3])[v];scl=(phone?[.58,.75,.95]:[.68,.85,1])[v]}size();dirty=3};
 // ---- riding
 let moto=null,wantRide=false,swoop=null,bird=null,flying=false,stickUp=1;const key={},pad={s:0,p:0,g:0,b:0};try{stickUp=localStorage.getItem('cairo-stick')==='1'?-1:1}catch(e){}

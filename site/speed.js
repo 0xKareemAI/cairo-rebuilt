@@ -32,13 +32,14 @@ export function initSpeed({R,S,cam,phone}){
  const gl=R.getContext(),X=gl.getExtension&&gl.getExtension('EXT_disjoint_timer_query_webgl2'),Q=[];let qn=0,gpu=0,open=null;
  const begin=()=>{if(X&&++qn%12===0&&Q.length<4){open=gl.createQuery();gl.beginQuery(X.TIME_ELAPSED_EXT,open)}},end=()=>{if(open){gl.endQuery(X.TIME_ELAPSED_EXT);Q.push(open);open=null}while(Q.length&&gl.getQueryParameter(Q[0],gl.QUERY_RESULT_AVAILABLE)){const q=Q.shift();if(!gl.getParameter(X.GPU_DISJOINT_EXT)){const v=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gpu=gpu?gpu*.7+v*.3:v}gl.deleteQuery(q)}};
  // ---- which part is too slow, and what to do about it. Each step is a trial: one that brings nothing is taken back, so the picture is never made coarser for no gain
- let gaps=[],cpu=0,good=0,skip=3,trial=null,noUp=0,ups=0,no={cpu:0,gpu:0},log=[];
- const clear=()=>{gaps=[];cpu=0},reset=()=>{clear();good=0;skip=3;trial=null;noUp=ups=0;no={cpu:0,gpu:0};easy=0},note=(a,c,...w)=>{log.push([+a.toFixed(1),+c.toFixed(1),+gpu.toFixed(1),...w]);if(log.length>40)log.shift()};
+ let gaps=[],cpu=0,good=0,bad=0,skip=3,trial=null,noUp=0,wait=40,ups=0,no={cpu:0,gpu:0},log=[];
+ const clear=()=>{gaps=[];cpu=0},reset=()=>{clear();good=bad=0;skip=3;trial=null;noUp=ups=0;wait=40;no={cpu:0,gpu:0};easy=0},note=(a,l,c,...w)=>{log.push([+a.toFixed(1),+l.toFixed(2),+c.toFixed(1),+gpu.toFixed(1),...w]);if(log.length>40)log.shift()};
+ // what one sees as lag is not the average but the pictures that come late, so those are counted: goal is under one in sixteen
  // less: {cpu(), gpu()} each make one thing cheaper and say whether anything was left to do; more() makes the picture finer; keep() and put() remember and restore it
- const judge=(gap,work,L)=>{if(gap>200){clear();return}gaps.push(gap);cpu+=work;if(gaps.length<54)return;const c=cpu/gaps.length,goal=div*T0;gaps.sort((x,y)=>x-y);let a=0;for(let i=0;i<48;i++)a+=gaps[i];a/=48;clear();if(skip>0){skip--;return}
-  if(noUp>0)noUp--;if(no.cpu>0)no.cpu--;if(no.gpu>0)no.gpu--;
-  if(trial){const t=trial;trial=null;if(t.up){if(a>goal*1.07){L.put(t.s);noUp=45;skip=1;note(a,c,'back');return}}else if(a>t.a*.975&&t.a<goal*1.4){no[t.k]=18;if(t.k==='gpu'){L.put(t.s);skip=1;note(a,c,'no gain');return}}}
-  if(a>goal*1.08){good=0;if(easy===1){easy=2;div=Math.max(1,Math.round(16.67/T0));skip=2;return}const heavy=c>goal*.55&&!(gpu>goal*.75&&gpu>c*1.35);for(const k of heavy?['cpu','gpu']:['gpu','cpu']){if(no[k])continue;const s=L.keep(),did=L[k]();if(did){trial={a,k,s};skip=1;note(a,c,k,did);return}}return}
-  if(++good>=4){good=0;if(!phone&&div>1&&!easy&&c<T0*.55&&gpu&&gpu<T0*.6){easy=1;return}if(!noUp&&ups<12&&(gpu?gpu<goal*.8:c<goal*.45)){const s=L.keep();if(L.more()){ups++;trial={up:1,s};skip=1;note(a,c,'up')}}}};
+ const judge=(gap,work,L)=>{if(gap>200){clear();return}gaps.push(gap);cpu+=work;const N=60;if(gaps.length<N)return;const c=cpu/N,goal=div*T0;gaps.sort((x,y)=>x-y);let a=0,l=0;for(let i=0;i<N-6;i++)a+=gaps[i];a/=N-6;for(const g of gaps)if(g>goal*1.28)l++;l/=N;clear();if(skip>0){skip--;return}
+  const mark=l+Math.max(0,a/goal-1);if(noUp>0)noUp--;if(no.cpu>0)no.cpu--;if(no.gpu>0)no.gpu--;
+  if(trial){const t=trial;trial=null;if(t.up){if(l>.065){L.put(t.s);noUp=wait;wait=Math.min(600,wait*2);skip=1;note(a,l,c,'back');return}}else if(mark>t.m*.8&&t.a<goal*1.4){no[t.k]=20;if(t.k==='gpu'){L.put(t.s);skip=1;note(a,l,c,'no gain');return}}}
+  if(l>.065||a>goal*1.08){good=0;if(++bad<2&&a<goal*1.3)return;bad=0;if(easy===1){easy=2;div=Math.max(1,Math.round(16.67/T0));skip=2;return}const heavy=c>goal*.7&&!(gpu>goal*.75&&gpu>c*1.2);for(const k of heavy?['cpu','gpu']:['gpu','cpu']){if(no[k])continue;const s=L.keep(),did=L[k]();if(did){trial={a,k,s,m:mark};skip=1;note(a,l,c,k,did);return}}return}
+  bad=0;if(++good>=4){good=0;if(!phone&&div>1&&!easy&&c<T0*.55&&gpu&&gpu<T0*.6){easy=1;return}if(!noUp&&ups<12&&(gpu?gpu<goal*.8:c<goal*.45)){const s=L.keep();if(L.more()){ups++;trial={up:1,s};skip=1;note(a,l,c,'up')}}}};
  const api={fresh:null,ground,flip,view,beat,begin,end,judge,reset,done(){main=false},get info(){return{hz:Math.round(1e3/T0),div,gpu:+gpu.toFixed(1),log}}};
  return api}
