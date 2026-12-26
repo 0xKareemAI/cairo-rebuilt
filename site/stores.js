@@ -100,7 +100,7 @@ const rmat=mk(RV,RB,RH,RF,FE,'room');
 const all=[];const inst=(name,g,n,o={})=>{for(const[k,s] of[['iA',3],['iB',3],['iM',4],['iN',4]])g.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(Math.ceil(n*1.6)*s),s).setUsage(T.DynamicDrawUsage));if(!/room|front|sign/.test(name))n=Math.ceil(n*1.6);const m=new T.InstancedMesh(g,o.mat||mat,n);m.frustumCulled=false;m.renderOrder=23;m.receiveShadow=true;m.castShadow=!phone&&!!o.cast;m.customDepthMaterial=dep;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.max=n;m.name='stores-'+name;S.add(m);all.push(m);return m};
 const mx=new T.Matrix4,qq=new T.Quaternion,up=new T.Vector3(0,1,0),v1=new T.Vector3,v2=new T.Vector3(1,1,1);
 const WHITE=[.5,.5,.5];const put=(m,x,y,z,a,A=WHITE,B=WHITE,M=[1,1,1,0],N=[0,0,0,1])=>{const i=m.count;if(i>=m.max)return-1;m.count=i+1;mx.compose(v1.set(x,z,-y),qq.setFromAxisAngle(up,a),v2.set(1,1,1));m.setMatrixAt(i,mx);const g=m.geometry.attributes;g.iA.setXYZ(i,A[0],A[1],A[2]);g.iB.setXYZ(i,B[0],B[1],B[2]);g.iM.setXYZW(i,M[0],M[1],M[2],M[3]);g.iN.setXYZW(i,N[0],N[1],N[2],N[3]);return i};
-const Q=phone?.36:1,cap=n=>Math.ceil(n*Q),NF=cap(270);
+const Q=rg(phone,.36,1),cap=n=>Math.ceil(n*Q),NF=cap(270);
 const roomG=(()=>{const g=new T.PlaneGeometry(1,1);g.translate(0,.5,0);return g.toNonIndexed()})();
 const room=inst('room',roomG,NF+30,{mat:rmat});
 // front: W bay width, H opening height, D pier width. bits: 1 aluminium bars, 2 shutter box, 3 step, 4 LED edge, 5 tube lamp, 6 old wooden shopfront
@@ -252,7 +252,7 @@ const buildMarks=()=>{
 const busy=new Set(),stall=(x,y)=>busy.has(Math.floor(x)*8192+Math.floor(y));let marksOn=false,redo=null;fetch('stores.json').then(r=>r.json()).then(j=>{LET=j;for(let i=0;i<j.busy.length;i+=2)busy.add((j.busy[i]+1860)*8192+j.busy[i+1]-270);bayC.clear();buildMarks();marksOn=true;redo&&redo()}).catch(e=>console.error(e));
 
 // ==== filling the street around the viewer
-const bayC=new Map(),taken=[];const free=(x,y,r)=>!taken.some(p=>Math.abs(p[0]-x)<p[2]+r&&Math.hypot(p[0]-x,p[1]-y)<p[2]+r);
+const bayC=new Map(),taken=[];if(w.tahrir)w.tahrir.onShops=()=>{redo&&redo()};const free=(x,y,r)=>!taken.some(p=>Math.abs(p[0]-x)<p[2]+r&&Math.hypot(p[0]-x,p[1]-y)<p[2]+r);
 const emitters=[],spots={vendor:[],queue:[],seats:[],tables:[]},api={furniture:true,emitters,spots,version:0,all,marks,mat,rmat,AT,put,taken,free:(x,y,r)=>free(x,y,r)};w.stores=api;
 api.fill=q=>{const {x,y,R,mine,hang,sg,posts,parked,nearEdges,project,E,over}=q;redo=q.redo;for(const m of all)if(!m.name.startsWith('stores-mark'))m.count=0;steam.count=0;emitters.length=0;for(const k in spots)spots[k].length=0;taken.length=0;
  const RR=R*.80;let last=RR;const near2=(X,Y)=>Math.hypot(X-x,Y-y);
@@ -278,6 +278,9 @@ api.fill=q=>{const {x,y,R,mine,hang,sg,posts,parked,nearEdges,project,E,over}=q;
     const nm=names.size?names.get(b+'_'+i+'_'+k):undefined,shop=isShop(st,m,hs,k);
     if(!shop&&!nm){if(c.rl>=2.7&&bw>2.4&&c.h1<.6&&!(k===hs%m))kio.push([d,px,py,nx,ny,ux,uy,a,c,b]);continue}if(c.rl<.35||!nm&&hi(k,93,hs)<.16)continue; // no room, or its shutter is down
     bays.push([d,px,py,nx,ny,ux,uy,a,bw,st,hs,k,nm,c,y0,sh,y0s,y1s,b])}}}
+ // Tahrir's own buildings are models, not boxes from the map: their bays come from the model
+ for(const o of w.tahrir?.shops||[]){const d=near2(o.x,o.y);if(d>RR||busy.has(Math.floor(o.x)*8192+Math.floor(o.y)))continue;const nx=o.uy,ny=-o.ux;let c=bayC.get('t'+o.id);if(!c){const b=(()=>{for(const e of[.15,.4,.8,1.3]){const q=inBuilding(o.x-nx*e,o.y-ny*e);if(q>=0)return q}return -1})();c={b,rl:reach(o.x+nx*.02,o.y+ny*.02,nx,ny,b),g:gy(o.x+nx*.5,o.y+ny*.5),h1:rnd(o.k,120,o.id),h2:rnd(o.k,121,o.id),h3:rnd(o.k,122,o.id),h4:rnd(o.k,123,o.id)};bayC.set('t'+o.id,c)}
+  bays.push([d,o.x,o.y,nx,ny,o.ux,o.uy,Math.atan2(nx,-ny),o.w,5,o.id,o.k,undefined,c,o.z,o.sh,o.s0,o.s1,c.b])}
  // nearest first, so a full budget only ever cuts the far end
  bays.sort((p,q2)=>p[0]-q2[0]);
  for(const[d,px,py,nx,ny,ux,uy,a,bw,st,hs,k,nm,c,y0,sh,y0s,y1s,b] of bays){const W=bw-.03,pos=(o,z)=>[px+ux*o+nx*z,py+uy*o+ny*z];
