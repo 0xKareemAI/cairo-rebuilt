@@ -121,7 +121,7 @@ return{warm:W=>W.passes(quad,made.map(m=>[m,m===mOut])),get q(){return q},set q(
   // this frame's view space into last frame's picture
   M.copy(cam.matrixWorld);if(cut){pV.copy(VC);pP.copy(Pu)}u.uPV.value.copy(pP).multiply(pV.clone().multiply(M));U.uMV.value.copy(u.uPV.value);
   cam.setViewOffset(W,H,jx,jy,W,H);u.jit.value.set(-jx/W,jy/H);u.P.value.copy(cam.projectionMatrix);u.iP.value.copy(cam.projectionMatrixInverse);u.px.value.set(1/W,1/H);
-  const tone=R.toneMapping;R.toneMapping=T.NoToneMapping;R.setRenderTarget(G);R.render(S,cam);cam.clearViewOffset();
+  const tone=R.toneMapping;R.toneMapping=T.NoToneMapping;R.setRenderTarget(G);o.view?.();R.render(S,cam);cam.clearViewOffset();
   Vr.extractRotation(VC);const sv=u.uSunV.value.copy(sunDir).applyMatrix4(Vr).normalize();u.uDay.value=1-U.uNight.value;u.uR.value=o.riding?1.5:Math.min(9,Math.max(1.5,o.dist*.012));u.uCS.value=o.riding?.55:.9;
   if(L.ao){u.px.value.set(2/W,2/H);draw(mAO,ao0);mBl.uniforms.tA.value=ao0.texture;mBl.uniforms.dir.value.set(1,0);draw(mBl,ao1);mBl.uniforms.tA.value=ao1.texture;mBl.uniforms.dir.value.set(0,1);draw(mBl,ao0);u.px.value.set(1/W,1/H)}else if(cut){const c=R.getClearColor(new T.Color),a=R.getClearAlpha();R.setClearColor(0xffffff,1);R.setRenderTarget(ao0);R.clear();R.setClearColor(c,a)}
   mCo.uniforms.tA.value=ao0.texture;mCo.uniforms.uUpV.value.set(0,1,0).applyMatrix4(Vr);mCo.uniforms.uSSR.value=L.ssr;mCo.uniforms.uAir.value=o.air;mCo.uniforms.uEye.value=o.eye;mCo.uniforms.uFar.value=S.fog.far*1.05;draw(mCo,comp);
