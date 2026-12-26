@@ -17,7 +17,7 @@ export function initWarm(R,S,cam,ready){
  const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true};
  let idle=false,beat=0;
  const scan=()=>{S.traverse(o=>{if(!(o.isMesh||o.isPoints||o.isLine||o.isSprite)||seen.has(o)||!o.material)return;if(shown(o)){seen.add(o);prep(o)}else if(!o.userData.wq){o.userData.wq=1;later.push(o)}})};
- return{get left(){return wait.size},get part(){return total?done/total:1},
+ return{get left(){return wait.size||idle&&later.length},get hidden(){return later.length},get part(){return total?done/total:1},
   // the full-screen passes: [surface, goes straight to the screen]
   passes(q,l){for(const [m,out] of l){q.material=m;const p=run([q],out).filter(x=>!x.isReady());if(p.length)hold(m,p)}},
   scan,
@@ -25,6 +25,6 @@ export function initWarm(R,S,cam,ready){
   see(o){o.traverse(q=>{if((q.isMesh||q.isPoints||q.isLine||q.isSprite)&&q.material&&!seen.has(q)&&shown(q)){seen.add(q);prep(q)}})},
   // asking the graphics chip how far it is makes the page wait for its answer, so while someone plays it is asked only a few times a second
   tick(){if(idle&&++beat%12)return;scan();if(wait.size){let got=0;for(const [m,p] of wait)if(performance.now()-p.t>90000||p.every(q=>q.isReady())&&performance.now()-(p.r||(p.r=performance.now()))>PAUSE){wait.delete(m);m.visible=true;done++;got=1}if(got)ready()}
-   if(idle&&later.length){const t=performance.now();while(later.length&&wait.size<24&&performance.now()-t<3){const o=later.shift();if(!seen.has(o)){seen.add(o);prep(o)}}}},
+   if(idle&&later.length){const t=performance.now();while(later.length&&wait.size<2&&performance.now()-t<3){const o=later.shift();if(!seen.has(o)){seen.add(o);prep(o)}}}},
   // from here on also what is still hidden, such as cars and shops, a little every frame
   rest(){idle=true}}}
