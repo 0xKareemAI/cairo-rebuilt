@@ -1,5 +1,6 @@
 // Street cats: one modelled body with a full skeleton, nine baked movements and eight coats.
 // Poses are blended here, each cat's bones go to the graphics card in one small picture, and Swarm draws them all in two calls.
+import {rg,ri} from './lod.js';
 import * as T from 'three';
 import {keepAlpha} from './post.js';
 const inflate=async b64=>{const s=atob(b64),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
@@ -69,8 +70,8 @@ const WALK=.46,TROT=.70; // ground covered by one full cycle of steps, metres
 // a soft pool of shade under each cat
 const blob=(S,n)=>{const p=[0,0,0],c=[0,0,0,1],ix=[],K=16;for(const [r,a] of[[.45,.86],[.75,.34],[1,0]])for(let i=0;i<K;i++){p.push(Math.cos(i/K*6.2832)*r,0,Math.sin(i/K*6.2832)*r);c.push(0,0,0,a)}for(let i=0;i<K;i++){const j=(i+1)%K;ix.push(0,1+j,1+i);for(const o of[1,1+K])ix.push(o+i,o+j,o+K+j,o+i,o+K+j,o+K+i)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4));g.setIndex(ix);const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.5,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),n);m.frustumCulled=false;m.renderOrder=22;keepAlpha(m.material);m.instanceMatrix.setUsage(T.DynamicDrawUsage);S.add(m);return m};
-export async function initCats({world,life,Swarm}){const {S,phone,gy,inBuilding,onLand,L}=world,K=world.lk,C=await loadCats({phone}),NC=phone?26:54,NK=3,N=NC+NK,G=rig(C,N),mt=catMaterials(world,C,G.tex);
- const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),herd=new Swarm(S,[C.geo],mt.m,N,{near:phone?6:11,far:phone?85:150,depth:mt.depth,cast:!phone}),sh=blob(S,N),cats=[];
+export async function initCats({world,life,Swarm}){const {S,phone,gy,inBuilding,onLand,L}=world,K=world.lk,C=await loadCats({phone}),NC=ri(phone,26,54),NK=3,N=NC+NK,G=rig(C,N),mt=catMaterials(world,C,G.tex);
+ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),herd=new Swarm(S,[C.geo],mt.m,N,{near:ri(phone,6,11),far:ri(phone,85,150),depth:mt.depth,cast:!phone}),sh=blob(S,N),cats=[];
  // places that feed cats
  const food=[];for(const s of L.signs[0])if(s[6]==='cafe'||s[6]==='restaurant'||s[6]==='fast_food')food.push([s[0]/10,s[1]/10,s[2]/100,s[3]/100]);world.catSpots=food;
  for(let i=0;i<N;i++){const kit=i>=NC,o={i,kit,x:1e6,y:0,a:0,s:kit?rnd(.44,.52):rnd(.92,1.10),ks:kit?1.26:1,a0:0,v:0,want:0,tu:undefined,st:'sit',t:rnd(2,20),left:0,shy:rnd(),ph:rnd(),yaw:0,pit:0,rol:0,ty:0,tp:0,lk:rnd(3),ear:0,et:rnd(4),flick:0,ft:rnd(6),bl:0,bt:rnd(5),ta:rnd(),tb:0,k:1,kd:1,f:0,pet:0,under:0,mode:0};o.p={a:'sit',ta:rnd(),b:'sit',tb:0,k:1,yaw:0,pit:0,rol:0,ear:0,flick:0,ks:o.ks};cats.push(o);
@@ -95,7 +96,7 @@ export async function initCats({world,life,Swarm}){const {S,phone,gy,inBuilding,
  const step=(o,dt,cx,cy)=>{const w=o.want;o.v+=Math.max(-3.2*dt,Math.min(2.6*dt,w-o.v));if(w===0&&o.v<.08)o.v=0;if(o.tu!==undefined&&(o.v>.05)){let d=o.tu-o.a;d=Math.atan2(Math.sin(d),Math.cos(d));const m=(o.st==='trot'?4.2:2.4)*dt;o.a+=Math.max(-m,Math.min(m,d))}
   if(o.v>0){const s=Math.sin(o.a),c=-Math.cos(o.a),r=.34*o.s;let ok=free(o.x+s*(r+o.v*.18),o.y+c*(r+o.v*.18));if(o.under){ok=inBuilding(o.x+s*r,o.y+c*r)<0;if(!K.solid(o.x,o.y,.2))o.under=0}
    if(ok){o.x+=s*o.v*dt;o.y+=c*o.v*dt;o.stuck=0}else{o.stuck=(o.stuck||0)+dt;let f=false;for(const t of o.shy<.5?[.7,-.7,1.4,-1.4,2.3,-2.3]:[-.7,.7,-1.4,1.4,-2.3,2.3])if(free(o.x+Math.sin(o.a+t)*(r+.12),o.y-Math.cos(o.a+t)*(r+.12))){o.tu=o.a+t;o.a+=Math.sign(t)*2.6*dt;f=true;break}o.v=Math.max(f?.12:0,o.v-4*dt);if(!f&&o.stuck>.6){o.want=0;if(o.st==='walk'||o.st==='trot')go(o,'stand',1)}}}};
- const update=(dt,F,walking,cam,pl,fre)=>{me=pl;const x=F.x,y=-F.z,e=cam.matrixWorld.elements,cx=e[12],cy=-e[14],cz=e[13],R0=K.R0,RK=walking?Math.min(phone?58:74,R0):R0*.8;fr0++;
+ const update=(dt,F,walking,cam,pl,fre)=>{me=pl;const x=F.x,y=-F.z,e=cam.matrixWorld.elements,cx=e[12],cy=-e[14],cz=e[13],R0=K.R0,RK=walking?Math.min(ri(phone,58,74),R0):R0*.8;fr0++;
   for(const o of cats){if(Math.hypot(o.x-x,o.y-y)>RK){o.x=1e6;if(!o.kit)seed(o,x,y,RK*.99,fre)}if(o.x>9e5){herd.mats[o.i*16+5]=0;K.hide(sh,o.i);continue}
    const dm=me?Math.hypot(me.x-o.x,me.y-o.y):1e9,spd=me?Math.abs(me.v):0,p=o.p,still=o.st!=='walk'&&o.st!=='trot';
    // a motorcycle bearing down: up and away to the side

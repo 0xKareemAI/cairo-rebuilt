@@ -2,6 +2,7 @@
 // lebbek, casuarina, eucalyptus, date, royal and fan palms, tamarisk ...), hedges, shrubs, climbers, beds, grass.
 // All shapes are made here once and kept in one picture of numbers; every tree of a distance ring is then one draw.
 // Leaf pictures and the far-away views come from build_trees_tex.py, positions and kinds from build_trees.py (trees.json).
+import {rg,ri} from './lod.js';
 import * as T from 'three';
 const TAU=Math.PI*2,GA=2.39996;
 export const AW=2048,AH=3072,CW=256,CH=204;
@@ -151,7 +152,7 @@ const project=(e,x,y)=>{let d=1e9;for(let i=1;i<e.p.length;i++){const A=e.p[i-1]
 export function initTrees({S,U,shade,phone,gy,cam,R:rend}){
  // what is drawn is what people, carts and lamps must walk round: modules that ran since prepTrees may have changed the plain list
  if(MAP){const s=sets[0],a=[];a.r=[];for(let i=0;i<s.n;i++){a.push(Math.round(s.x[i]*10),Math.round(s.y[i]*10),Math.round(s.h[i]*10));a.r.push(s.sp[i]===99?.75:TR[s.sp[i]]*s.h[i])}MAP.trees0[0]=a}
- const K=kit(phone),NS=FORMS.length,DN=phone?34:62,DM0=phone?120:230,LR=phone?60:130,GR=phone?13:26,capN=phone?26:90,capM=phone?190:760,capL=phone?130:900,capG=phone?520:3400;
+ const K=kit(phone),NS=FORMS.length,DN=ri(phone,34,62),DM0=ri(phone,120,230),LR=ri(phone,60,130),GR=ri(phone,13,26),capN=ri(phone,26,90),capM=ri(phone,190,760),capL=ri(phone,130,900),capG=ri(phone,520,3400);
  U.uTr={value:pack(K)};U.uTC={value:new T.Vector3(0,1e4,0)};U.uTD={value:new T.Vector4(DN,DN*.18,DM0,DM0*.12)};U.uTM={value:K.size.map(s=>new T.Vector2(s[0],s[1]))};U.uTB={value:new T.Vector4(LR,GR,phone?2700:6500,1)};
  const HEAD=`uniform highp sampler2D uTr;uniform vec3 uTC;uniform vec4 uTD,uTB;uniform vec2 uTM[${NS}];attribute vec4 iU;varying vec2 vT,vFd;varying vec4 vK;varying float vWh,vHt,vNw,vWet;\n`,
  // breeze: the whole tree leans and returns, branches follow later, leaves tremble

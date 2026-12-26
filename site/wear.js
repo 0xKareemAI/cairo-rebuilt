@@ -1,4 +1,5 @@
 // Worn ground: patched, cracked and dusty roads, tired paint, broken paving, manholes and a little litter.
+import {rg,ri} from './lod.js';
 import {trashAt,TRASH} from './open.js';
 // A small map around the viewer tells every ground pixel which street it belongs to, so wear follows the driving direction.
 const HEAD=`uniform sampler2D uWr,uWf;uniform highp sampler2D uWs;uniform vec4 uWo;uniform vec4 uTq;float tqF(vec2 p){return 1.-smoothstep(0.,24.,length(max(abs(p-uTq.xy)-uTq.zw,0.)));}// newly laid ground round Tahrir Square
@@ -107,7 +108,7 @@ function*field(x,z){const ox=Math.round(x)-N/2,oz=Math.round(z)-N/2,ks=L.near(x,
  fld.set(F);sg.set(sB);fT.needsUpdate=sT.needsUpdate=true;U.uWo.value.set(ox,oz,1/N,0)}
 const fldB=new Uint8Array(fld.length),sB=new Float32Array(sg.length);
 // ---- litter: a few crumpled sheets and a few small round things, each kind one draw call
-const NA=phone?203:664,NB=phone?85:268,NM=phone?18:46,RL=phone?38:62;
+const NA=ri(phone,203,664),NB=ri(phone,85,268),NM=ri(phone,18,46),RL=ri(phone,38,62);
 const mesh=(g,n,vb,fb,fh='')=>{const A={iA:new T.InstancedBufferAttribute(new Float32Array(n*3),3),iM:new T.InstancedBufferAttribute(new Float32Array(n*4),4)};for(const k in A)g.setAttribute(k,A[k]);
  const m=new T.InstancedMesh(g,shade(new T.MeshStandardMaterial({roughness:.85,side:T.DoubleSide}),'attribute vec3 iA;attribute vec4 iM;uniform vec3 uWl;varying vec3 vK,vO;varying vec4 vM;float hv(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}\n','vO=position;vM=iM;vK=iA;float fd=1.-smoothstep(uWl.z*.72,uWl.z,distance(instanceMatrix[3].xz,uWl.xy));'+vb+'transformed*=fd;vP=(instanceMatrix*vec4(transformed,1.)).xyz;','varying vec3 vK,vO;varying vec4 vM;\n'+fh,'diffuseColor.rgb=vK;'+fb,''),n);m.frustumCulled=false;m.renderOrder=23;m.receiveShadow=true;m.count=0;m.A=A;S.add(m);return m};
 const FN='{vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));gN=dot(n,cameraPosition-vP)<0.?-n:n;}';
@@ -135,7 +136,7 @@ const M=new T.Matrix4,Q=new T.Quaternion,UP=new T.Vector3(0,1,0),V=new T.Vector3
 const lift=(x,y)=>{const g=W.gy(x,y);return g>.05?g+.145:g+.004};
 const WR=[0xa02a22,0x1d4f8a,0xc0921f,0x2c7a4a,0x9aa0a6,0x7a3a78],PA=[0xcfc9bb,0xb9b29f,0xd8d4c8,0xa79f8c],LF=[0x6b5a2a,0x7a6a36,0x4f4a22,0x5d4526],PE=[0xb5641c,0xa88a2a,0x6b4a1e,0x8c9a3a],CT=[0x8a6a44,0x7a5c3a,0x9a7a52],BG=[0xc9c7c0,0x1c1c1e,0x4a7aa8,0xb9b7ae,0xb86a78,0x2f6a4a],BO=[0x9fb0b0,0x8fa8a0,0x3f6a45,0xa8b4b8],CN=[0x8a2420,0x9a9c9e,0x24507a,0xb08a2a];
 const cA=[],posEdge=(e,s)=>{let lo=1,hi=e.cum.length-1;while(lo<hi){const m=lo+hi>>1;e.cum[m]<s?lo=m+1:hi=m}const a=e.p[lo-1],b=e.p[lo],l=e.cum[lo]-e.cum[lo-1]||1,t=(s-e.cum[lo-1])/l;pe[0]=a[0]+(b[0]-a[0])*t;pe[1]=a[1]+(b[1]-a[1])*t;pe[2]=(b[0]-a[0])/l;pe[3]=(b[1]-a[1])/l;return pe},pe=[0,0,0,0];
-function*litter(x,z){const y=-z,R=RL,RM=phone?60:95;cA.length=0;const ho=[];let n=0;
+function*litter(x,z){const y=-z,R=RL,RM=ri(phone,60,95);cA.length=0;const ho=[];let n=0;
  for(const k of L.near(x,y,RM)){const e=E[k];if(e.br||e.c>2||e.len<6)continue;
   if(e.c>0&&e.w>3.2)for(let i=0;i*37<e.len;i++){const q=h1(k*3.1+i,17);if(q>.5)continue;const s=Math.min(e.len-3,i*37+6+q*50),p=posEdge(e,s),o=(h1(k+i,18)-.5)*Math.max(0,e.w-2.2),X=p[0]-p[3]*o,Y=p[1]+p[2]*o,d=Math.hypot(X-x,Y-y);if(d<RM&&s>3)ho.push([d,X,Y,Math.atan2(p[2],-p[3]),q<.25?0:1,h1(k+i,19)])}
   const D=dirt(e.p[0][0],-e.p[0][1]),pr=(e.c===0?.22:e.c===1?.165:.10)*D*TRASH,st=1.35;

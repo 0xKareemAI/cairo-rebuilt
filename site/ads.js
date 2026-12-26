@@ -203,7 +203,7 @@ const Rx=phone?3600:7000;let fx=1e9,fy=1e9,fn=-1,drawn=0,want=Rx;U.uAd.value.w=-
 const AV=[[1.6,1.5,.9],[1.5,.5,2],[1.5,1.7,1.7],[2.2,1.3,.3],[.8,1.6,2.2],[.7,.5,.8],[1.7,.5,.35],[.5,.9,.9]];
 if(w.lights)w.lights.add((x,z,R,emit)=>{for(const b of pool){if(b.d>R*2+400)break;if(Math.abs(b.x-x)>R+25||Math.abs(-b.y-z)>R+25)continue;for(const f of b.f){if(f.kind>2||f.sd<.05)continue;const s=Math.min(1.6,f.w*f.h/70)*(f.kind===2?1.5:1),c=f.art<8?AV[f.art]:[1.6,1.5,1.3],p=(b.t==='m'?7:34)*Math.max(.35,s),o=over(f.x+f.nx*7,f.y+f.ny*7,1),h=Math.max(1.5,f.z-(o?o[0]:gy(f.x,f.y)));emit([f.x+f.nx*.6,-(f.y+f.ny*.6),f.z,b.t==='m'?6:phone?18:24,c[0]*p,c[1]*p,c[2]*p,1,f.nx,-f.ny,f.w*.42,h])}}});
 const step=(P,riding)=>{const x=riding||!P?cam.position.x:P.x,y=riding||!P?-cam.position.z:-P.z;U.uAd.value.x=x;U.uAd.value.y=-y;if(U.uAd.value.w>0)U.uAd.value.w+=(want-U.uAd.value.w)*(want<U.uAd.value.w?.2:.04);
- if(job){const t=performance.now(),ms=first?3:1.2;while(performance.now()-t<ms)if(job.next().done){job=null;first=false;const A=w.adPosts;if(A&&trees&&!trees.some(q=>q[0]===A))trees.push([A,()=>true]);fn=-1;break}}
+ if(job){const t=performance.now(),ms=riding?.9:3;while(performance.now()-t<ms)if(job.next().done){job=null;first=false;const A=w.adPosts;if(A&&trees&&!trees.some(q=>q[0]===A))trees.push([A,()=>true]);fn=-1;break}}
  else if(++still>25){still=0;const k=BS.segments.length+','+BL.length+','+E.length+','+more();if(k!==seen){const s=seen;seen=k;if(!s||!more())job=plan()}}
  const v=w.night&&w.night.lamp?w.night.lamp.instanceMatrix.version:0,L=BR&&BR.lamps?BR.lamps.length:0,mv=Math.hypot(x-bx,y-by)>30;if(mv||v!==bv||L!==bl){bx=x;by=y;bv=v;bl=L;lampBoxes(x,y);fn=-1}
  if(Math.hypot(x-fx,y-fy)>30||!job&&fn!==all.length)fill(x,y)};

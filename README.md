@@ -9,7 +9,7 @@ A playable 3D Cairo that runs in the browser. Ride a motorcycle, fly as a black 
 - About 240,000 buildings. Nearly 90,000 have real outlines; the rest fill real built-up blocks along real streets.
 - Three ways to move: a motorcycle, a bird with real glide physics (lift, stall, gusts, warm rising air), and a free camera.
 - People, cats, camels, feluccas, traffic, day and night, and the call to prayer at Cairo's real prayer times.
-- Works on phones and computers, and offline once saved.
+- Works on phones and computers, and offline once saved. Computers with shared graphics get a lighter city; add `?full` to the address for the full one, `?light` for the lighter one.
 
 ![Flying over the Egyptian Museum](docs/fly.jpg)
 

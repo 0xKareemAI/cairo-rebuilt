@@ -1,3 +1,4 @@
+import {rg,ri} from './lod.js';
 // Tahrir Square as it has looked since its rebuilding of 2020-21: the obelisk of Ramses II on its stepped round island,
 // ringed by four ram sphinxes, the paved and planted plazas, the garden on the garage roof, and the fronts that face them.
 // tahrir.json is made by build_tahrir.py. prepTahrir() corrects the map data before the city is built from it; initTahrir() draws the square.
@@ -106,7 +107,7 @@ export function initTahrir({T,S,U,FL,shade,cam,phone,wp,mons,lights,uv2},Q){
  const NAME={island:'Obelisk of Ramses II',mogamma:'The Mogamma',hotel:'The Nile Ritz-Carlton',league:'Arab League',mosque:'Omar Makram Mosque',palace:'Tahrir Palace',small:'',east:''};
  let dirty=1;const ready=(async()=>{for(const [k,q] of Object.entries(D.models)){const f=add(await decode(q.far),mat,q.far,NAME[k]),n=add(await decode(q.near),mat,q.near,NAME[k]),r=q.rail?add(await decode(q.rail),rmat,q.rail,'',false):null;n.visible=false;if(r)r.visible=false;LM.push({n,f,r,x:q.near.o[0],z:-q.near.o[1],R:q.near.r});if(NAME[k])mons.push(n,f);dirty=1;await new Promise(e=>setTimeout(e))}})().catch(e=>console.error(e));
  // ---- lamps, tubs, benches: as many as stand near the viewer
- const IS=[],M=new T.Matrix4,QQ=new T.Quaternion,UP=new T.Vector3(0,1,0),V=new T.Vector3,V2=new T.Vector3,RG={bollard:phone?45:130,bench:phone?90:300,shrub:phone?120:700,tub:phone?130:800,flower:phone?80:400,lamp:phone?260:900,olive:phone?200:900,signal:200,metro:phone?160:500,spot:phone?60:200};
+ const IS=[],M=new T.Matrix4,QQ=new T.Quaternion,UP=new T.Vector3(0,1,0),V=new T.Vector3,V2=new T.Vector3,RG={bollard:ri(phone,45,130),bench:ri(phone,90,300),shrub:ri(phone,120,700),tub:ri(phone,130,800),flower:ri(phone,80,400),lamp:ri(phone,260,900),olive:ri(phone,200,900),signal:200,metro:ri(phone,160,500),spot:ri(phone,60,200)};
  const ready2=(async()=>{for(const [k,q] of Object.entries(D.inst)){const g=await decode(q.m),n=q.l.length/4,m=new T.InstancedMesh(g,mat,n);m.castShadow=!phone||k==='tub'||k==='olive';m.receiveShadow=true;m.renderOrder=21;m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);S.add(m);IS.push({m,l:q.l,R:RG[k]||200});dirty=1}})().catch(e=>console.error(e));
  let fx=1e9,fz=1e9,fy=0;const refill=()=>{const p=cam.position;fx=p.x;fz=p.z;fy=p.y;for(const s of IS){let c=0;const l=s.l;for(let i=0;i<l.length;i+=4){const d=Math.hypot(l[i]-p.x,l[i+1]+p.z,p.y*.7),k=Math.min(1,(s.R-d)/(s.R*.18));if(k<=0)continue;M.compose(V.set(l[i],0,-l[i+1]),QQ.setFromAxisAngle(UP,l[i+2]),V2.setScalar(l[i+3]*k));s.m.setMatrixAt(c++,M)}s.m.count=c;s.m.visible=c>0;s.m.instanceMatrix.needsUpdate=true}};
  // ---- what lights the street at night: the posts and the floods at the foot of the obelisk

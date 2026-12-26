@@ -1,6 +1,7 @@
 // People who sell in the open: goods spread on a cloth, low tables, racks, braziers, tea, bread, balloons. Drawn by clutter.js's
 // instanced pools; placed in rows and small clusters wherever open.js finds free ground, more of them round markets, big mosques,
 // metro stations and along the river, next to none in the swept places.
+import {rg,ri} from './lod.js';
 import {initOpenGround,trashAt} from './open.js';
 const PI=Math.PI;
 // kind: [half length, half depth, [seller across, seller ahead, how: 0 stands, 1 sits on the ground, 2 on a stool], [customers: across, ahead], [price cards: across, up, ahead, turn, lean]]
@@ -179,7 +180,7 @@ export function initVendors(w,X,{it,quarter,quiet,home,hit,pools}){
  const spots={vendor:[],queue:[],sit:[]};w.vendors={spots};
  const LIT=new Set(['tea','stand','rolls','bread','scarf']),CART=['cart-ful','cart-liver','cart-corn','cart-potato','cart-drinks'];
  // called from clutter.js's fill(), after the street's own things: put(o) says whether there was still room for it
- const fill=(x,y,R,put)=>{const S=w.stores,VR=R*(phone?.50:.80),l=[],nile=w.life?.nile;for(let i=Math.floor((x-VR)/TS);i<=Math.floor((x+VR)/TS);i++)for(let j=Math.floor((y-VR)/TS);j<=Math.floor((y+VR)/TS);j++)if(Math.hypot((i+.5)*TS-x,(j+.5)*TS-y)<VR+23)for(const o of tile(i,j))l.push(o);
+ const fill=(x,y,R,put)=>{const S=w.stores,VR=R*(rg(phone,.50,.80)),l=[],nile=w.life?.nile;for(let i=Math.floor((x-VR)/TS);i<=Math.floor((x+VR)/TS);i++)for(let j=Math.floor((y-VR)/TS);j<=Math.floor((y+VR)/TS);j++)if(Math.hypot((i+.5)*TS-x,(j+.5)*TS-y)<VR+23)for(const o of tile(i,j))l.push(o);
   const clash=o=>{const n=Math.ceil(o.hl/.5),m=Math.ceil(o.hw/.5);for(let i=-n;i<=n;i++)for(let j=-m;j<=m;j++){const a=o.hl*i/n,b=o.hw*j/m,X=o.x+o.ux*a+o.uy*b,Y=o.y+o.uy*a-o.ux*b;if(hit(X,Y,.12,o.z+.1)||S&&!S.free(X,Y,.2)||nile&&nile.solidAt&&nile.solidAt(X,Y,.25))return true}return false};
   const okd=new Set(),sp=spots;for(const k in sp)sp[k].length=0;let nc=0;
   // nearest first. What would not fit the budget is known beforehand, and nobody is sent to sell goods that have faded away

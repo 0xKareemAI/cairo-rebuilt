@@ -1,6 +1,7 @@
 // Bridges: one deck per real bridge with its own railings, kerbs, lamps, piers, ramps and stairs. Metres; x east, y north, z up in the data.
 // The data (built by build_bridges.py) sits in the 'bridges' row of the layer files. A light version of everything is always there; full detail is made
 // around the viewer, cell by cell, and the light version steps aside for exactly those cells.
+import {rg,ri} from './lod.js';
 import * as T from 'three';
 export function initBridges({S,U,shade,wp,phone,gy,BS,cam,fogged=m=>m}){let world={};
 const NR=phone?170:430,CS=120,FT=phone?4800:2400,cells=new Map(),far=[],lamps=[],PI=Math.PI;let ver=0;
@@ -145,7 +146,7 @@ const ornate=B=>{// cast-iron standard: stepped foot, gold rings, slim shaft, a 
  boxAt(B,0,0,0,1,0,.21,.21,.10,K.iron);drum(B,0,0,.10,.19,.15,.55,10,K.iron);drum(B,0,0,.65,.175,.175,.07,10,20);drum(B,0,0,.72,.13,.10,.5,10,K.iron);drum(B,0,0,1.22,.125,.125,.05,10,20);drum(B,0,0,1.27,.075,.05,3.55,8,K.iron);drum(B,0,0,4.4,.075,.075,.05,8,20);
  for(const [a,b] of[[1,0],[-1,0],[0,1],[0,-1]])quad(B,[a*.05,b*.05,4.42],[a*.40,b*.40,4.80],[a*.40,b*.40,4.86],[a*.05,b*.05,4.52],K.iron,0,0,.4,.05);
  boxAt(B,0,0,4.80,1,0,.42,.42,.06,K.iron);boxAt(B,0,0,4.86,1,0,.36,.36,.40,K.glow,1.08,false);boxAt(B,0,0,5.26,1,0,.46,.46,.06,K.iron);boxAt(B,0,0,5.32,1,0,.34,.34,.16,K.iron,.25);drum(B,0,0,5.45,.05,.035,.8,8,K.iron);drum(B,0,0,6.0,.07,.07,.05,8,20);drum(B,0,0,6.25,.05,.005,.45,6,K.iron)};
-const LK=[[SQ,ornate,phone?40:90,phone?260:760,5.05],[SA,mast(9.4),phone?60:220,phone?420:1100,9.7],[SR,mast(10),phone?60:200,phone?420:1100,10.3],[6,mast(10.4,1),phone?50:140,phone?420:1100,10.7],[SB,mast(7.2),phone?40:90,phone?360:900,7.5]].map(([k,f,n,R,h])=>{const g=geo(f),m=new T.InstancedMesh(g,lampM(),n);m.count=0;m.frustumCulled=false;m.castShadow=!phone;m.renderOrder=22;m.name='bridge lamps';S.add(m);return{k,m,n,R,h,l:[]}});
+const LK=[[SQ,ornate,ri(phone,40,90),ri(phone,260,760),5.05],[SA,mast(9.4),ri(phone,60,220),ri(phone,420,1100),9.7],[SR,mast(10),ri(phone,60,200),ri(phone,420,1100),10.3],[6,mast(10.4,1),ri(phone,50,140),ri(phone,420,1100),10.7],[SB,mast(7.2),ri(phone,40,90),ri(phone,360,900),7.5]].map(([k,f,n,R,h])=>{const g=geo(f),m=new T.InstancedMesh(g,lampM(),n);m.count=0;m.frustumCulled=false;m.castShadow=!phone;m.renderOrder=22;m.name='bridge lamps';S.add(m);return{k,m,n,R,h,l:[]}});
 function lampM(){if(lampM.m)return lampM.m;const VI='vB=aB;vNw=normalize(mat3(instanceMatrix)*normal);vP=(instanceMatrix*vec4(transformed,1.)).xyz;';return lampM.m=shade(new T.MeshStandardMaterial({roughness:.6,side:T.DoubleSide}),VA,VI,FA,`int k=int(vB.x+.5);vec3 wn=normalize(vNw),c;float u=vB.y;gR=.55;gM=.2;if(k==5)c=vec3(.018,.026,.022);else if(k==20){c=vec3(.42,.27,.075);gM=.6;gR=.38;}else if(k==8){float b=step(.46,abs(fract(u*1.39)-.5));c=mix(vec3(.60,.55,.44),vec3(.03),b);gE=(1.-b)*(.06+uNight*3.4);gM=0.;}else{c=vec3(.33,.335,.33)*(.8+.3*ns(vP.xz*3.+vP.y));}diffuseColor.rgb=c+vec3(.05,.04,.03)*max(wn.y,0.);`,FE)}
 const LM=new T.Matrix4,LQ=new T.Quaternion,LU=new T.Vector3(0,1,0),L1=new T.Vector3,L2=new T.Vector3;let lx=1e9,ly=1e9,lv=-1;
 const doLamps=(x,y)=>{lx=x;ly=y;lv=ver;for(const t of LK)t.l.length=0;for(const o of lamps){const t=o.k===SQ?LK[0]:o.k===SA?LK[1]:o.k===SR?LK[2]:o.k===6?LK[3]:LK[4],d=Math.hypot(o.x-x,o.y-y);if(d<t.R){o.d=d;t.l.push(o)}}
