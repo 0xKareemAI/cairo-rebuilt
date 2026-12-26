@@ -31,7 +31,7 @@ import {initAds} from './ads.js';
 // which device is this? touch: controls for fingers. weak: a graphics chip that shares the computer's memory. phone: the lighter city, for phones and for laptops with such a chip (?full and ?light choose by hand)
 const $=i=>document.getElementById(i),touch=Math.min(innerWidth,innerHeight)<600||matchMedia('(pointer:coarse)').matches,chip=(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));g.getExtension('WEBGL_lose_context')?.loseContext();return n}catch{return''}})(),
 weak=touch?/Mali-[GT][0-7]\d\b|Adreno \(TM\) [3-6]\d\d|PowerVR/.test(chip):/Intel(?!.*Arc)|UHD|Iris|Adreno|Radeon\(TM\) (Graphics|Vega)|Mali/.test(chip),phone=touch||/[?&]light\b/.test(location.search)||weak&&!/[?&]full\b/.test(location.search),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-DEV.mid=phone&&!touch?.75:0;const say=progress,rest=()=>new Promise(r=>setTimeout(r)),
+DEV.mid=phone&&!touch?.85:0;const say=progress,rest=()=>new Promise(r=>setTimeout(r)),
 // a pause long enough for the page to redraw, so a phone can be turned while the city is being built
 breath=()=>new Promise(r=>{let n=0;const f=()=>{if(!n++)setTimeout(r)};requestAnimationFrame(f);setTimeout(f,60)});
 const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp;
