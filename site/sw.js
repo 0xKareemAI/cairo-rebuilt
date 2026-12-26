@@ -7,4 +7,4 @@ self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),s=new URL(self.registration.scope);if(q.method!=='GET'||u.origin!==s.origin||!u.pathname.startsWith(s.pathname)||u.searchParams.has('fresh'))return;
  const p=decodeURIComponent(u.pathname.slice(s.pathname.length))||'index.html';
- e.respondWith((async()=>{if(q.mode==='navigate')await turn();const l=await list(),h=l&&l.files[p];if(h){const r=await(await caches.open(C)).match(at('_f/'+h[0]));if(r)return r}return fetch(q)})())});
+ e.respondWith((async()=>{if(q.destination==='document'||q.mode==='navigate'&&q.destination!=='iframe')await turn();const l=await list(),h=l&&l.files[p];if(h){const r=await(await caches.open(C)).match(at('_f/'+h[0]));if(r)return r}return fetch(q)})())});

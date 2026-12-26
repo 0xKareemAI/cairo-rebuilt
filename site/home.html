@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Inside a Cairo home</title>
+<style>
+@font-face{font-family:Alexandria;font-display:swap;font-weight:100 900;src:url(font_ar.woff2) format('woff2');unicode-range:U+600-6FF,U+FB50-FEFC}
+@font-face{font-family:Alexandria;font-display:swap;font-weight:100 900;src:url(font_la.woff2) format('woff2');unicode-range:U+0-FF,U+2000-206F}
+:root{color-scheme:dark;--enamel:#15499b;--enamel2:#0f3a80;--plate:#fbfcfa;--ink:#0b1830;--glass:#0c1a33c4;--line:#ffffff24;--lamp:#ffb52e;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}[hidden]{display:none!important}
+body{background:#0b1830;color:var(--plate);font:400 15px/1.45 Alexandria,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab;opacity:0;transition:opacity .5s}canvas.on{opacity:1}canvas:active{cursor:grabbing}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;pointer-events:none}
+.glass{background:var(--glass);box-shadow:inset 0 0 0 1px var(--line)}
+#sign{position:fixed;left:calc(18px + var(--l));top:calc(18px + var(--t));padding:9px 20px 10px;min-width:150px;background:linear-gradient(168deg,#2a63bb 0,var(--enamel) 34%,var(--enamel2) 100%);border-radius:7px;box-shadow:inset 0 0 0 2px var(--enamel),inset 0 0 0 3.5px #fbfcfae6,0 3px 14px #04102659;text-align:center;display:grid;justify-items:center}
+#sign b{font-weight:600;font-size:20px;line-height:1.35}#sign span{font-size:13px;opacity:.94}
+#tools{position:fixed;right:calc(18px + var(--r));top:calc(18px + var(--t));display:flex;gap:9px}.pill{height:48px;border-radius:24px;padding:0 18px 0 13px;display:flex;align-items:center;gap:9px;font-weight:500}.pill:hover{background:#1b2f55c9}.pill:active{background:var(--enamel)}
+#rooms{position:fixed;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);display:flex;gap:3px;padding:5px;border-radius:30px;max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none}#rooms::-webkit-scrollbar{display:none}
+#rooms button{height:46px;padding:0 17px;border-radius:23px;white-space:nowrap;font-weight:500}#rooms button:hover{background:#ffffff17}#rooms button[aria-pressed=true]{background:var(--lamp);color:var(--ink);font-weight:600}
+#tip{position:fixed;left:50%;bottom:calc(92px + var(--b));transform:translateX(-50%);margin:0;padding:9px 17px;border-radius:20px;font-size:14px;transition:opacity .5s;pointer-events:none;width:max-content;max-width:calc(100vw - 36px);text-align:center}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .4s;pointer-events:none}#load i{width:190px;height:4px;border-radius:2px;background:#ffffff26;overflow:hidden}#load u{display:block;height:100%;width:0;background:var(--lamp);transition:width .25s}
+@media(max-width:600px){#rooms button{height:44px;padding:0 10px;font-size:13px}#sign{left:calc(12px + var(--l));top:calc(12px + var(--t));min-width:120px;padding:7px 14px 8px}#sign b{font-size:17px}#tools{right:calc(12px + var(--r));top:calc(12px + var(--t));gap:7px}.pill{height:44px;padding:0 12px}.pill span{font-size:14px}#rooms{max-width:calc(100vw - 12px)}}
+@media(max-width:430px){#out~#lamp span{display:none}#out[hidden]~#lamp span{display:inline}#out~#lamp{width:44px;padding:0;justify-content:center}#out[hidden]~#lamp{width:auto;padding:0 12px}}
+@media(max-height:430px){#rooms button{height:38px}#tip{bottom:calc(76px + var(--b))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Inside a Cairo flat. Drag to look around."></canvas>
+<div id="sign"><b lang="ar" dir="rtl" id="s1">الصالون</b><span id="s2">Salon</span></div>
+<div id="tools"><button class="pill glass" id="out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M10 12h10M16.500 8l4 4-4 4"/></svg><span>Back outside</span></button><button class="pill glass" id="lamp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 8H5zM12 12v7M8.500 20h7"/></svg><span>Evening</span></button></div>
+<div id="rooms" class="glass" role="group" aria-label="Rooms"></div><p id="tip" class="glass"></p>
+<div id="load"><span>Opening the door</span><i><u></u></i></div>
+<script>for(const e of["error","unhandledrejection"])addEventListener(e,()=>{if(!window.__h&&parent!==window)parent.postMessage("home-fail","*")})</script><script>window.HOME_FLAT=1</script><script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script><script type="module" src="home.js"></script></body></html>

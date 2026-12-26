@@ -8,6 +8,7 @@ A playable 3D Cairo that runs in the browser. Ride a motorcycle, fly as a black 
 
 - About 240,000 buildings. Nearly 90,000 have real outlines; the rest fill real built-up blocks along real streets.
 - Three ways to move: a motorcycle, a bird with real glide physics (lift, stall, gusts, warm rising air), and a free camera.
+- A home to walk into: a typical Cairo flat above Talaat Harb Square, by day or in the evening. Open Places and press the first card; it only loads when you do.
 - People, cats, camels, feluccas, traffic, day and night, and the call to prayer at Cairo's real prayer times.
 - Works on phones and computers, and offline once saved. Computers with shared graphics get a lighter city; add `?full` to the address for the full one, `?light` for the lighter one.
 
@@ -35,6 +36,7 @@ It is plain JavaScript with [three.js](https://threejs.org), with no bundler. Un
 | `moto.js`, `bird.js`, `controls.js` | The motorcycle, the kite, the free camera |
 | `life.js`, `crowd.js`, `vehicles.js`, `cats.js` | People, traffic and animals |
 | `facade.js`, `stores.js`, `clutter.js`, `wear.js` | Walls, shops, street objects, dust and dirt |
+| `home.html`, `home.js`, `home_*` | The flat: its own small page with light worked out ahead of time |
 | `landmarks.js`, `giza.js`, `plateau.js`, `gem.js`, `khan.js`, `tahrir.js`, `gezira.js`, `nile.js` | The places |
 | `light.js`, `post.js` | Shadows, headlights, reflections, film look |
 | `sound.js` | Everything you hear |
