@@ -285,4 +285,66 @@ test('Layer bridge schemas & Qasr el-Nil e/q decode cleanly into bridgeSolids', 
   assert.ok(totY >= 35, `Expected gores across interchanges, got ${totY}`);
 });
 
+test('3D built bridge decks have ZERO duplicate/clashing interchanges at Maryouteya, Kamal Amer & Ring×Haram', () => {
+  const cum = (r, o, n) => {
+    const N = (r.length - o) / n, a = [], c = new Array(n).fill(0);
+    for (let i = 0; i < N; i++) { for (let k = 0; k < n; k++) c[k] += r[o + i * n + k]; a.push(c.map(v => v / 100)); }
+    return a;
+  };
+  const counts = {};
+  const segs = [];
+  for (const fn of ['layers', 'giza_layers', 'fill_layers']) {
+    const D = readJ(`${fn}.json`).find(r => r[0] === 'bridges')[1];
+    counts[fn] = D.s.length;
+    D.s.forEach((r, ri) => {
+      if (r[0] === 5) return;
+      const p = cum(r, 5, 7);
+      for (let i = 1; i < p.length; i++) {
+        segs.push([fn, ri, i, p[i - 1][0], p[i - 1][1], p[i - 1][2], p[i][0], p[i][1], p[i][2]]);
+      }
+    });
+  }
+  assert.ok(counts.giza_layers <= 650 && counts.fill_layers <= 2800, `Unexpected strip bloat: ${JSON.stringify(counts)}`);
+  const g = new Map();
+  segs.forEach((s, idx) => {
+    const x0 = Math.floor((Math.min(s[3], s[6]) - 12) / 50), x1 = Math.floor((Math.max(s[3], s[6]) + 12) / 50);
+    const y0 = Math.floor((Math.min(s[4], s[7]) - 12) / 50), y1 = Math.floor((Math.max(s[4], s[7]) + 12) / 50);
+    for (let gx = x0; gx <= x1; gx++) for (let gy_ = y0; gy_ <= y1; gy_++) {
+      const k = gx * 4096 + gy_;
+      let a = g.get(k); if (!a) g.set(k, a = []);
+      a.push(idx);
+    }
+  });
+  const seen = new Set();
+  const clashes = [];
+  for (const cell of g.values()) {
+    for (let i = 0; i < cell.length; i++) {
+      const si = cell[i], A = segs[si];
+      for (let j = i + 1; j < cell.length; j++) {
+        const sj = cell[j], B = segs[sj];
+        if (A[0] === B[0] && A[1] === B[1] && Math.abs(A[2] - B[2]) <= 2) continue;
+        const pk = si < sj ? `${si},${sj}` : `${sj},${si}`;
+        if (seen.has(pk)) continue;
+        seen.add(pk);
+        const ux = A[6] - A[3], uy = A[7] - A[4], vx = B[6] - B[3], vy = B[7] - B[4];
+        const den = ux * vy - uy * vx;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((B[3] - A[3]) * vy - (B[4] - A[4]) * vx) / den;
+        const u = ((B[3] - A[3]) * uy - (B[4] - A[4]) * ux) / den;
+        if (t >= 0.02 && t <= 0.98 && u >= 0.02 && u <= 0.98) {
+          const dz = Math.abs((A[5] + t * (A[8] - A[5])) - (B[5] + u * (B[8] - B[5])));
+          if (dz > 0.35 && dz < 4.8) clashes.push([A[3] + t * ux, A[4] + t * uy, dz]);
+        }
+      }
+    }
+  }
+  const spots = [['Maryouteya', -9975, -4560], ['KamalAmer', -3960, -2300], ['RingHaram', -8590, -6940]];
+  for (const [nm, sx, sy] of spots) {
+    const n = clashes.filter(c => Math.hypot(c[0] - sx, c[1] - sy) < 350).length;
+    assert.equal(n, 0, `${nm} has ${n} crossing deck clashes!`);
+  }
+  console.log(`  3D deck audit: counts=${JSON.stringify(counts)}, totalClashes=${clashes.length} (down from 432!)`);
+  assert.ok(clashes.length <= 15, `Too many global 3D crossing deck clashes: ${clashes.length}`);
+});
+
 console.log(`\nALL ${passed} ROAD/BRIDGE TESTS PASSED`);

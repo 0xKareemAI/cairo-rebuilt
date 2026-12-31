@@ -257,7 +257,7 @@ class Ed:
         'sel', 'st', 'lay', 'orig', 'emb', 'd', 'K', 'dz', 'zo', 'g',
         's', 'P', 'Z', 'gr', 't', 'n', 'N', 'H', 'm0', 'm1', 'hi', 'lo',
         'cl', 'S', 'G', 'W', 'gz', 'PV', 'R', 'wet', 'T', 'sol', 'over_st',
-        'k', 'L_seg', 'cum0', 'osm_id', 'is_new', 'wk', 'hid',
+        'k', 'L_seg', 'cum0', 'p0', 'z0', 'w0', 'osm_id', 'is_new', 'wk', 'hid',
     )
 
     def __init__(self):
@@ -641,10 +641,13 @@ def main():
     pres_set = set(id(e) for e in pres)
     print(f'Road bridges: total={len(BR)} preserved={len(pres)} rebuild_sel={len(sel)} foot={len(FOOT)}')
 
-    # Keep a snapshot of original centerlines for matching old layer records
+    # Keep an immutable snapshot of original centerlines/widths/heights for matching old layer records
     orig_br_all = list(BR)
     for e in orig_br_all:
-        e.cum0 = Ln(e.p)
+        e.p0 = e.p.copy()
+        e.z0 = e.z.copy()
+        e.w0 = float(e.w)
+        e.cum0 = Ln(e.p0)
 
     # ---- 3. OSM enrichment on sel (layer, lane count / symmetric width, name)
     osm_matched = 0
@@ -1281,16 +1284,19 @@ def main():
     LY = {f: json.load(open(os.path.join(site_dir, f + '.json'), encoding='utf-8')) for f in LF}
     D_old = {f: next(r[1] for r in LY[f] if r[0] == 'bridges') for f in LF}
 
-    # Build spatial index of ORIGINAL road bridge centerlines (pres vs sel)
+    # Build spatial index of ORIGINAL (pre-mutation) road bridge centerlines (pres vs sel)
     orig_br_idx = SegIndex(30.0)
+    pres_pts = np.vstack([e.p0 for e in pres]) if pres else np.zeros((0, 2))
+    pres_x0, pres_y0 = float(pres_pts[:, 0].min()) - 35.0, float(pres_pts[:, 1].min()) - 35.0
+    pres_x1, pres_y1 = float(pres_pts[:, 0].max()) + 35.0, float(pres_pts[:, 1].max()) + 35.0
     for bi, b in enumerate(orig_br_all):
-        for s_ in range(len(b.p) - 1):
-            orig_br_idx.add(bi, b.p[s_], b.p[s_ + 1], (s_, b.cum0[s_], b.cum0[s_ + 1], float(b.z[s_]), float(b.z[s_ + 1])))
+        for s_ in range(len(b.p0) - 1):
+            orig_br_idx.add(bi, b.p0[s_], b.p0[s_ + 1], (s_, b.cum0[s_], b.cum0[s_ + 1], float(b.z0[s_]), float(b.z0[s_ + 1])))
 
     def owner_of(P_xy, z_arr, off_fn, tolz=2.0):
         mid = P_xy[len(P_xy) // 2]
         cand = {}
-        for bi, ax, ay, bx, by, _ in orig_br_idx.query_pt(mid[0], mid[1], 18.0):
+        for bi, ax, ay, bx, by, _ in orig_br_idx.query_pt(mid[0], mid[1], 24.0):
             cand[bi] = orig_br_all[bi]
         best = (9e9, None)
         for bi, b in cand.items():
@@ -1301,11 +1307,11 @@ def main():
                 pz = z_arr[idx_p]
                 bd = 99.0
                 bz = pz
-                for s_ in range(len(b.p) - 1):
-                    t, _, _, d = pt_seg_proj(px, py, b.p[s_, 0], b.p[s_, 1], b.p[s_ + 1, 0], b.p[s_ + 1, 1])
+                for s_ in range(len(b.p0) - 1):
+                    t, _, _, d = pt_seg_proj(px, py, b.p0[s_, 0], b.p0[s_, 1], b.p0[s_ + 1, 0], b.p0[s_ + 1, 1])
                     if d < bd:
                         bd = d
-                        bz = b.z[s_] + t * (b.z[s_ + 1] - b.z[s_])
+                        bz = b.z0[s_] + t * (b.z0[s_ + 1] - b.z0[s_])
                 tot_err += abs(bd - off) + 0.5 * abs(bz - pz)
             cnt = len(range(0, len(P_xy), max(1, len(P_xy) // 6)))
             err = tot_err / max(1, cnt)
@@ -1315,7 +1321,22 @@ def main():
 
     def is_preserved_rec(P_xy, z_arr, off_fn, tolz=2.0):
         b = owner_of(P_xy, z_arr, off_fn, tolz)
-        return b is None or (id(b) in pres_set)
+        if b is not None:
+            return id(b) in pres_set
+        mid = P_xy[len(P_xy) // 2]
+        mx, my = float(mid[0]), float(mid[1])
+        if QBOX[0] <= mx <= QBOX[2] and QBOX[1] <= my <= QBOX[3]:
+            return True
+        if not (pres_x0 <= mx <= pres_x1 and pres_y0 <= my <= pres_y1):
+            return False
+        best_pres, best_sel = 9e9, 9e9
+        for bi, ax, ay, bx, by, _ in orig_br_idx.query_pt(mx, my, 40.0):
+            _, _, _, d = pt_seg_proj(mx, my, ax, ay, bx, by)
+            if id(orig_br_all[bi]) in pres_set:
+                if d < best_pres: best_pres = d
+            else:
+                if d < best_sel: best_sel = d
+        return best_pres < best_sel
 
     rest = {f: {k: [] for k in 'srmplxgy'} for f in LF}
     old_gantries = []
@@ -1325,7 +1346,7 @@ def main():
                 rest[f]['s'].append(r)
                 continue
             p = cum_rec(r, 5, 7)
-            if is_preserved_rec(p[:, :2], p[:, 2], lambda e: 0.0 + 3.0 * (abs(e.w - r[1] / 100.0) > 0.3)):
+            if is_preserved_rec(p[:, :2], p[:, 2], lambda e: 0.0 + 3.0 * (abs(e.w0 - r[1] / 100.0) > 0.3)):
                 rest[f]['s'].append(r)
         for r in D_old[f]['r']:
             if r[0] % 10 == 5:
@@ -1333,12 +1354,12 @@ def main():
                 continue
             p = cum_rec(r, 1, 5)
             med_pv = float(np.median(p[:, 4]))
-            if is_preserved_rec(p[:, :2], p[:, 2], lambda e: e.w * 0.5 + med_pv):
+            if is_preserved_rec(p[:, :2], p[:, 2], lambda e: e.w0 * 0.5 + med_pv):
                 rest[f]['r'].append(r)
         for r in D_old[f]['m']:
             p = cum_rec(r, 2, 4)
             med_g = float(np.median(p[:, 3])) * 0.5
-            if is_preserved_rec(p[:, :2], p[:, 2], lambda e: e.w * 0.5 + med_g):
+            if is_preserved_rec(p[:, :2], p[:, 2], lambda e: e.w0 * 0.5 + med_g):
                 rest[f]['m'].append(r)
         for r in D_old[f]['p']:
             if r[0] in (3, 4):
@@ -1350,7 +1371,7 @@ def main():
         for r in D_old[f]['l']:
             q = np.array([[r[1] / 100.0, r[2] / 100.0]])
             off_l = 0.8 if r[0] != 0 else 2.4
-            if is_preserved_rec(q, np.array([r[3] / 100.0]), lambda e: e.w * 0.5 + off_l, 4.5):
+            if is_preserved_rec(q, np.array([r[3] / 100.0]), lambda e: e.w0 * 0.5 + off_l, 4.5):
                 rest[f]['l'].append(r)
         for r in D_old[f]['x']:
             q = np.array([[(r[0] + r[2]) / 200.0, (r[1] + r[3]) / 200.0]])
@@ -1365,7 +1386,7 @@ def main():
         for r in D_old[f].get('y', []):
             p = cum_rec(r, 2, 6)
             mid_xy = (p[:, :2] + p[:, 2:4]) * 0.5
-            if is_preserved_rec(mid_xy, p[:, 4], lambda e: e.w * 0.5, 4.5):
+            if is_preserved_rec(mid_xy, p[:, 4], lambda e: e.w0 * 0.5, 4.5):
                 rest[f]['y'].append(r)
 
     print('Preserved layer records:', {f: {k: len(rest[f][k]) for k in 'srmplxgy'} for f in LF})
