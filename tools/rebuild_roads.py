@@ -666,14 +666,7 @@ def main():
             if not e.nm and (ow.get('name:ar') or ow.get('name')):
                 e.nm = ow.get('name:ar') or ow.get('name')
                 e.en = ow.get('name:en') or e.en
-            # Ring Road & multi-lane expressway symmetric width
-            lanes_s = str(ow.get('lanes', '')).split(';')[0].strip()
-            if lanes_s.isdigit():
-                ln = int(lanes_s)
-                if 'الدائري' in e.nm and ln >= 3:
-                    e.w = max(e.w, min(16.0, ln * 3.3))
-                elif ln >= 2 and e.c >= 2:
-                    e.w = max(e.w, min(15.0, ln * 3.1))
+            # Preserve original carriageway widths so rebuilt decks never bloat into adjacent ramps or buildings
             if ow.get('oneway') in ('yes', '1', 'true'):
                 e.ow = 1
             e.st = style_of(e)
@@ -891,11 +884,12 @@ def main():
         J[nk(e.d[0])].append((e, 0))
         J[nk(e.d[-1])].append((e, 1))
 
-    # Build active ground segment index (for low-clearance & embankment cutout checks)
+    # Build active ground segment index (store road half-width for accurate pier clearance)
     gr_idx = SegIndex(30.0)
     for gi, g in enumerate(active_GR):
+        ghw = max(2.2, g.w * 0.5)
         for s_ in range(len(g.p) - 1):
-            gr_idx.add(gi, g.p[s_], g.p[s_ + 1])
+            gr_idx.add(gi, g.p[s_], g.p[s_ + 1], ghw)
 
     # Build preserved bridge index (for boundary fixing & crossing clearance against central bridges)
     pres_idx = SegIndex(30.0)
@@ -1173,7 +1167,7 @@ def main():
     cost[iT:iS] = wt
     cost[iS:iX] = 20.0
     cost[iX:iC] = 1600.0
-    cost[iC:iO] = 1.6
+    cost[iC:iO] = 28.0
     cost[iO:iOP] = 450.0
     cost[iOP:iW] = 450.0
     cost[iW:iQ] = 180.0
@@ -1251,9 +1245,25 @@ def main():
     print(f'  LP solved in {time.time() - t0:.1f}s | short_deck={short_o} short_pres={short_op} '
           f'short_street={short_w} steep_excess={steep_x} unequal={uneq_q}')
 
-    # Assign solved elevations
+    # Assign solved elevations + gentle 1-pass smoothing ONLY where grade stays <= 8.5% (preserving LP grade caps!)
     for e in sel:
-        e.dz = z_sol[e.K].copy()
+        dz = z_sol[e.K].copy()
+        if len(dz) >= 3:
+            fixed_mask = np.array([nid in fix for nid in e.K], dtype=bool)
+            for _ in range(2):
+                nxt = dz.copy()
+                for ii in range(1, len(dz) - 1):
+                    if fixed_mask[ii]: continue
+                    cand = 0.25 * dz[ii - 1] + 0.5 * dz[ii] + 0.25 * dz[ii + 1]
+                    if cand < g_arr[e.K[ii]]: continue
+                    l0 = max(0.3, float(math.hypot(*(e.d[ii] - e.d[ii - 1]))))
+                    l1 = max(0.3, float(math.hypot(*(e.d[ii + 1] - e.d[ii]))))
+                    old_g = max(abs(dz[ii] - dz[ii - 1]) / l0, abs(dz[ii + 1] - dz[ii]) / l1)
+                    new_g = max(abs(cand - dz[ii - 1]) / l0, abs(dz[ii + 1] - cand) / l1)
+                    if new_g <= max(0.084, old_g):
+                        nxt[ii] = cand
+                dz = nxt
+        e.dz = dz
         e.g = g_arr[e.K].copy()
 
     # Keep track of any remaining short_deck nodes for diagnostic output
@@ -1495,10 +1505,14 @@ def main():
                     e.G[sd][i] = d_edge
                     e.W[sd][i] = ok
                     e.gz[sd][i] = dz
-                # Mark open where another deck merges/overlaps within same elevation
-                if d_edge < 0.14 and abs(dz) < 0.45:
-                    # Only suppress the narrower deck's edge if significant overlap
-                    if d_edge < -0.25 and prio[ok] > prio[e.k]:
+                # Also skip any edge that jumps onto a narrower deck edge too quickly (already merged by runs)
+                if d_edge < 0.35 and abs(dz) < 0.50:
+                    if d_edge < -0.10 and prio[ok] > prio[e.k]:
+                        trim_w = max(0.45, abs(lat) - o.H[oi])
+                        if sd == 1:
+                            e.hi[i] = min(e.hi[i], trim_w)
+                        else:
+                            e.lo[i] = max(e.lo[i], -trim_w)
                         e.cl[sd][i] = 1
                     e.S[sd][i] = 1
 
@@ -1524,6 +1538,15 @@ def main():
                 if v and b - a >= 3:
                     e.S[sd][a:b + 1] = 2
 
+    # Smooth trimmed deck edges gently (<= 0.35m per 2m step)
+    for e in sel:
+        for i in range(1, e.N):
+            e.hi[i] = min(e.H[i], max(e.hi[i], e.hi[i - 1] - 0.35))
+            e.lo[i] = max(-e.H[i], min(e.lo[i], e.lo[i - 1] + 0.35))
+        for i in range(e.N - 2, -1, -1):
+            e.hi[i] = min(e.H[i], max(e.hi[i], e.hi[i + 1] - 0.35))
+            e.lo[i] = max(-e.H[i], min(e.lo[i], e.lo[i + 1] + 0.35))
+
     # Smooth short flicker & compute PV (pavement/kerb width) and R (outer offset)
     for e in sel:
         hg = e.Z - e.gr
@@ -1533,9 +1556,13 @@ def main():
         for sd in (1, -1):
             S_ = e.S[sd]
             g = e.G[sd]
+            edge = e.hi if sd == 1 else -e.lo
             for i, j, v in runs(S_):
-                if j - i < 2 and e.N > 5 and i > 0 and j + 1 < e.N and S_[i - 1] == S_[j + 1]:
-                    S_[i:j + 1] = S_[i - 1]
+                if j - i < 3 and e.N > 6 and i > 0 and j + 1 < e.N:
+                    nb = [S_[x] for x in (i - 1, j + 1) if 0 <= x < e.N]
+                    if 1 in nb: S_[i:j + 1] = 1
+                    elif 2 in nb: S_[i:j + 1] = 2
+                    elif S_[i - 1] == S_[j + 1]: S_[i:j + 1] = S_[i - 1]
             # Ground-level transitions have no railing
             for i in range(e.N):
                 if S_[i] == 0 and hg[i] < 0.35 and not e.wet[i]:
@@ -1547,7 +1574,7 @@ def main():
             for i in range(0, e.N, 2):
                 if S_[i] != 0:
                     continue
-                ex_pt = e.P[i] + e.n[i] * sd * e.H[i]
+                ex_pt = e.P[i] + e.n[i] * sd * edge[i]
                 bd = building_dist(ex_pt[0], ex_pt[1], e.Z[i] - 1.0)
                 if bd < pv[i] + 0.15:
                     pv[i] = min(pv[i], max(0.18, bd - 0.12))
@@ -1560,18 +1587,24 @@ def main():
                 if S_[i + 1] == 0:
                     pv[i] = min(pv[i], pv[i + 1] + 0.25)
             e.PV[sd] = pv
-            e.R[sd] = np.where(S_ == 0, e.H + pv, np.where(S_ == 2, e.H + np.clip(g, 0.0, 5.2) * 0.5, e.H))
+            e.R[sd] = np.where(S_ == 0, edge + pv, np.where(S_ == 2, edge + np.clip(g, 0.0, 5.2) * 0.5, edge))
 
-        # Thickness and solid embankment mask (open span over crossing streets & water!)
+        # Thickness and solid embankment mask (clean open-span viaducts in interchanges!)
         e.T = np.full(e.N, {'Q': 1.0, 'A': 1.25, 'B': 1.1, 'R': 1.3, 'T': 0.6}[e.st], dtype=float)
         if e.w < 7.5 and e.st in ('A', 'R'):
             e.T[:] = 1.05
         is_low_ramp = (e.Z - e.T - e.gr < 2.3)
-        e.sol = (is_low_ramp | (e.emb & ~e.over_st)) & ~e.wet
+        raw_emb = (e.emb & ~e.over_st) & ~e.wet
+        # Only keep elevated Ring Road embankments for continuous >= 45m (22+ samples) runs!
+        emb_clean = np.zeros(e.N, dtype=bool)
+        for i, j, v in runs(raw_emb.astype(int)):
+            if v and (e.s[j] - e.s[i]) >= 45.0:
+                emb_clean[i:j + 1] = True
+        e.sol = (is_low_ramp | emb_clean) & ~e.wet
         if e.st == 'T' and hg.max() < 1.4:
             e.sol[:] = False
         for i, j, v in runs(e.sol.astype(int)):
-            if j - i < 2 and i > 0 and j + 1 < e.N:
+            if j - i < 4 and i > 0 and j + 1 < e.N:
                 e.sol[i:j + 1] = (not v)
 
     # Detect painted gores where a ramp peels off or merges into a mainline
@@ -1602,6 +1635,29 @@ def main():
                         if prio[ok] >= prio[e.k]:
                             gores.append((e, sd, L_idx, ok, end))
 
+    # Open mainline railing cleanly opposite every merging ramp gore (matching fix_junctions.py)
+    def _openside(o, X0, X1):
+        i_ = int(np.argmin(np.hypot(*(o.P - X0).T)))
+        j_ = int(np.argmin(np.hypot(*(o.P - X1).T)))
+        sd_ = 1 if (X1 - o.P[j_]) @ o.n[j_] > 0 else -1
+        return sd_, min(i_, j_), max(i_, j_), j_ >= i_
+    for e, sd, L_idx, ok, end in gores:
+        o = sel[ok]
+        q = L_idx[-1]; q0 = L_idx[0]
+        ed_q = e.hi[q] if sd == 1 else -e.lo[q]
+        ed_0 = e.hi[q0] if sd == 1 else -e.lo[q0]
+        B_ = e.P[q] + e.n[q] * sd * (ed_q + min(1.6, e.G[sd][q]))
+        s2, i_, j_, fw = _openside(o, e.P[q0] + e.n[q0] * sd * ed_0, B_)
+        for x_ in range(i_, j_ + 1):
+            if o.S[s2][x_] in (0, 4) or (o.S[s2][x_] == 2 and not end):
+                o.S[s2][x_] = 4
+        r_ = range(j_, min(o.N, j_ + 40)) if fw else range(i_, max(-1, i_ - 40), -1)
+        for x_ in r_:
+            if o.S[s2][x_] == 4:
+                o.S[s2][x_] = 0
+            elif o.S[s2][x_] == 0:
+                break
+
     # ---- 12. Emit compact delta-encoded records into NEW[lf]
     NEW = {f: {k: [] for k in 'srmplxgy'} for f in LF}
     rail_items = []
@@ -1613,16 +1669,27 @@ def main():
             8 * np.isin(e.S[1], (1, 4)).astype(int)
             + 16 * np.isin(e.S[-1], (1, 4)).astype(int)
         )
+        # Smooth trimmed edges & emit continuous decks (skip splitting tiny open/solid flips!)
         key = fl_arr * 2 + e.sol.astype(int)
-        ks = runs(key)
+        ks = list(runs(key))
+        # Merge interior < 4-sample (< 8m) runs into the neighbor run so decks don't fragment into slivers
+        merged_ks = []
+        for i0, i1, v in ks:
+            if merged_ks and (i1 - i0) < 3 and e.N > 10:
+                pi0, pi1, pv = merged_ks[-1]
+                merged_ks[-1] = (pi0, i1, pv)
+            else:
+                merged_ks.append((i0, i1, v))
+        ks = merged_ks
         for i0, i1, v in ks:
             b = min(e.N - 1, i1 + 1) if i1 + 1 < e.N else i1
             if b <= i0:
                 continue
             a = slice(i0, b + 1)
-            solid = bool(e.sol[i0])
-            RL_ = np.where(e.S[1][a] == 4, e.H[a], e.R[1][a])
-            RR_ = np.where(e.S[-1][a] == 4, e.H[a], e.R[-1][a])
+            solid = bool(v & 1)
+            fl_key = int(v >> 1)
+            RL_ = np.where(e.S[1][a] == 4, e.hi[a], np.where(e.S[1][a] == 1, e.hi[a], e.R[1][a]))
+            RR_ = np.where(e.S[-1][a] == 4, -e.lo[a], np.where(e.S[-1][a] == 1, -e.lo[a], e.R[-1][a]))
             K = keepers([e.P[a, 0], e.P[a, 1], e.Z[a], RL_, RR_, hd[a]], [0.05, 0.05, 0.035, 0.12, 0.12, 0.03], e.s[a])
             row = [
                 (cm(e.P[i0 + k, 0]), cm(e.P[i0 + k, 1]), cm(e.Z[i0 + k]),
@@ -1631,7 +1698,7 @@ def main():
                  int(round(hd[i0 + k] * 1000)))
                 for k in K
             ]
-            fl_ = (1 if e.ow != 0 else 0) + int(fl_arr[i0]) + (4 if e.wet[a].mean() > 0.5 else 0)
+            fl_ = (1 if e.ow != 0 else 0) + fl_key + (4 if e.wet[a].mean() > 0.5 else 0)
             D_['s'].append([SI.index(e.st), cm(e.w), int(solid), fl_, cm(e.s[i0])] + delta_enc(row))
 
         # Retaining wall end faces at solid <-> open viaduct transitions
@@ -1727,7 +1794,7 @@ def main():
     for e, sd, L_idx, ok, end in gores:
         row_pts = []
         for q in L_idx:
-            ed = e.H[q]
+            ed = e.hi[q] if sd == 1 else -e.lo[q]
             g = min(1.6, e.G[sd][q]) if q != L_idx[0] else 0.0
             a_ = e.P[q] + e.n[q] * sd * (ed - 0.02)
             b_ = e.P[q] + e.n[q] * sd * (ed + max(0.0, g) + 0.04)
@@ -1771,30 +1838,40 @@ def main():
                     if lane_dist(c_pt[0], c_pt[1], 5.5) <= 4.5:
                         continue
                 else:
-                    # Check ground street clearance
+                    # Check ground street clearance using ACTUAL road half-width (zero piers in wide traffic lanes!)
                     bad = False
-                    for _, ax, ay, bx, by, _ in gr_idx.query_pt(c_pt[0], c_pt[1], stem + 4.0):
+                    for _, ax, ay, bx, by, ghw in gr_idx.query_pt(c_pt[0], c_pt[1], stem + 14.0):
                         _, _, _, d = pt_seg_proj(c_pt[0], c_pt[1], ax, ay, bx, by)
-                        if d < 3.5:
+                        if d < (ghw if ghw is not None else 3.5) + stem + 0.5:
                             bad = True
                             break
                     if bad:
                         continue
-                    # Check lower decks
-                    for ok, ax, ay, bx, by, s2 in sel_seg_idx.query_pt(c_pt[0], c_pt[1], stem + 6.0):
-                        if ok == e.k:
-                            continue
-                        o = sel[ok]
-                        zo = (o.dz[s2] + o.dz[s2 + 1]) * 0.5
-                        if zo < z_bot - 0.3:
-                            _, _, _, d = pt_seg_proj(c_pt[0], c_pt[1], ax, ay, bx, by)
-                            if d < o.w * 0.5 + 1.5:
-                                bad = True
-                                break
-                    if bad:
+                # Check lower decks for ALL piers (both dry AND wet!) so ZERO piers pierce any road deck!
+                bad_dk = False
+                for ok, ax, ay, bx, by, s2 in sel_seg_idx.query_pt(c_pt[0], c_pt[1], stem + 12.0):
+                    if ok == e.k:
                         continue
-                    if building_dist(c_pt[0], c_pt[1], 1.0) < stem + 0.8:
-                        continue
+                    o = sel[ok]
+                    zo = (o.dz[s2] + o.dz[s2 + 1]) * 0.5
+                    if zo < z_bot + 1.0:
+                        _, _, _, d = pt_seg_proj(c_pt[0], c_pt[1], ax, ay, bx, by)
+                        if d < o.w * 0.5 + stem + 0.9:
+                            bad_dk = True
+                            break
+                if bad_dk:
+                    continue
+                for _, ax, ay, bx, by, pinfo in pres_idx.query_pt(c_pt[0], c_pt[1], stem + 12.0):
+                    pz0, pz1, pw = pinfo
+                    if min(pz0, pz1) < z_bot + 1.0:
+                        _, _, _, d = pt_seg_proj(c_pt[0], c_pt[1], ax, ay, bx, by)
+                        if d < pw * 0.5 + stem + 0.9:
+                            bad_dk = True
+                            break
+                if bad_dk:
+                    continue
+                if not wet and building_dist(c_pt[0], c_pt[1], 1.0) < stem + 0.8:
+                    continue
                 typ = 1 if wet else (0 if e.st == 'A' else 2)
                 NEW[S2L[e.f]]['p'].append([
                     typ, cm(c_pt[0]), cm(c_pt[1]),

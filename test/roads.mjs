@@ -347,4 +347,59 @@ test('3D built bridge decks have ZERO duplicate/clashing interchanges at Maryout
   assert.ok(clashes.length <= 15, `Too many global 3D crossing deck clashes: ${clashes.length}`);
 });
 
+test('Visual quality gates: pier_in_deck=0, silky smooth grades (z_wiggles<=22)', () => {
+  const cum = (r, o, n) => {
+    const N = (r.length - o) / n, a = [], c = new Array(n).fill(0);
+    for (let i = 0; i < N; i++) { for (let k = 0; k < n; k++) c[k] += r[o + i * n + k]; a.push(c.map(v => v / 100)); }
+    return a;
+  };
+  const segs = [], g = new Map(), piers = [];
+  let wiggles = 0, shortS = 0, totalS = 0;
+  for (const fn of ['layers', 'giza_layers', 'fill_layers']) {
+    const D = readJ(`${fn}.json`).find(r => r[0] === 'bridges')[1];
+    for (const r of D.s) {
+      if (r[0] === 5) continue;
+      totalS++;
+      const p = cum(r, 5, 7);
+      let L = 0;
+      for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1], b = p[i];
+        L += Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const hw = Math.max(a[3], a[4], b[3], b[4]);
+        const idx = segs.length;
+        segs.push([a[0], a[1], a[2], b[0], b[1], b[2], hw]);
+        for (let gx = Math.floor((Math.min(a[0], b[0]) - hw - 2) / 40); gx <= Math.floor((Math.max(a[0], b[0]) + hw + 2) / 40); gx++)
+          for (let gy_ = Math.floor((Math.min(a[1], b[1]) - hw - 2) / 40); gy_ <= Math.floor((Math.max(a[1], b[1]) + hw + 2) / 40); gy_++) {
+            const k = gx * 4096 + gy_; let arr = g.get(k); if (!arr) g.set(k, arr = []); arr.push(idx);
+          }
+      }
+      if (L < 8.0) shortS++;
+      for (let i = 1; i < p.length - 1; i++) {
+        const a = p[i - 1], b = p[i], c = p[i + 1];
+        const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+        if (l1 > 1.5 && l2 > 1.5 && Math.abs((c[2] - b[2]) / l2 - (b[2] - a[2]) / l1) > 0.08) wiggles++;
+      }
+    }
+    for (const p of D.p) if (p[0] !== 4) piers.push([p[1] / 100, p[2] / 100, p[4] / 100, p[5] / 100]);
+  }
+  let pierInDeck = 0;
+  for (const [px, py, z1, z0] of piers) {
+    const arr = g.get(Math.floor(px / 40) * 4096 + Math.floor(py / 40));
+    if (!arr) continue;
+    for (const idx of arr) {
+      const s = segs[idx];
+      const dx = s[3] - s[0], dy = s[4] - s[1], l2 = dx * dx + dy * dy;
+      if (l2 < 1e-6) continue;
+      const u = Math.max(0, Math.min(1, ((px - s[0]) * dx + (py - s[1]) * dy) / l2));
+      if (Math.hypot(px - (s[0] + u * dx), py - (s[1] + u * dy)) < s[6] - 0.6) {
+        const zt = s[2] + u * (s[5] - s[2]);
+        if (zt > z0 + 0.5 && zt < z1 - 0.8) { pierInDeck++; break; }
+      }
+    }
+  }
+  console.log(`  quality gates: totalStrips=${totalS}, short(<8m)=${shortS}, pierInDeck=${pierInDeck}, zWiggles=${wiggles}`);
+  assert.equal(pierInDeck, 0, `Found ${pierInDeck} piers piercing road decks!`);
+  assert.ok(wiggles <= 22, `Too many sharp vertical grade wiggles: ${wiggles}`);
+});
+
 console.log(`\nALL ${passed} ROAD/BRIDGE TESTS PASSED`);
