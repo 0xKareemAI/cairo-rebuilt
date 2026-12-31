@@ -31,7 +31,7 @@ import {prepAzharUniv,initAzharUniv} from './azhar_univ.js';
 import {initAds} from './ads.js';
 import {prepRamses,initRamses} from './ramses.js';
 import {filterCairoUniv,initCairoUniv} from './cairo_univ.js';
-import {initTrains} from './trains.js';
+import {prepRail,filterRail,initTrains} from './trains.js';
 // which device is this? touch: controls for fingers. weak: a graphics chip that shares the computer's memory. phone: the lighter city, for phones and for laptops with such a chip (?full and ?light choose by hand)
 const $=i=>document.getElementById(i),touch=Math.min(innerWidth,innerHeight)<600||matchMedia('(pointer:coarse)').matches,chip=(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));g.getExtension('WEBGL_lose_context')?.loseContext();return n}catch{return''}})(),
 weak=touch?/Mali-[GT][0-7]\d\b|Adreno \(TM\) [3-6]\d\d|PowerVR/.test(chip):/Intel(?!.*Arc)|UHD|Iris|Adreno|Radeon\(TM\) (Graphics|Vega)|Mali/.test(chip),phone=touch||/[?&]light\b/.test(location.search)||weak&&!/[?&]full\b/.test(location.search),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -72,6 +72,8 @@ await prepGezira({get,L,BL,phone});
 const harb=await loadHarb({get,L,BL});
 const ram=prepRamses({BL});
 const azU=prepAzharUniv({BL});
+const railD=await get('rail.json');
+prepRail(BL,railD);
 const shade=(m,vh,vb,fh,fb,fe='')=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(s.fragmentShader.includes('lights_physical_fragment'))s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',X.GL_NORMAL).replace('#include <roughnessmap_fragment>',X.GL_ROUGH).replace('#include <metalnessmap_fragment>',X.GL_METAL).replace('#include <aomap_fragment>',X.GL_AO);
  s.vertexShader='uniform float uTime;\n'+vh+'varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vb);
  s.fragmentShader='uniform float uTruth,uNight,uTime;varying vec3 vP;\n'+NOISE+(phone?X.GL_HEAD.replace('return mix(a,b,.42);','return a;').replace(',b=tx(p.yx/(s*3.7)+.37,l);',';'):X.GL_HEAD)+fh+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+fb).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+fe)};
@@ -299,12 +301,12 @@ harb.start({...lmW,shiny},()=>marks,BL).then(h=>{onF.push(h.frame);envAt=0}).cat
 initRamses(lmW,()=>marks,ram).then(r=>{onF.push(r.frame);dirty=3;shR=0}).catch(e=>console.error(e));
 initAzharUniv(lmW,()=>marks,azU).then(a=>{onF.push(a.frame);dirty=3;shR=0}).catch(e=>console.error(e));
 initCairoUniv(lmW,()=>marks).then(c=>{onF.push(c.frame);shR=0;dirty=3}).catch(e=>console.error(e));
-initTrains({...lmW,world,BS}).then(tr=>{world.trains=tr;onF.push(tr.frame);dirty=3;shR=0}).catch(e=>console.error(e));
+initTrains({...lmW,world,BS,data:railD}).then(tr=>{world.trains=tr;onF.push(tr.frame);dirty=3;shR=0}).catch(e=>console.error(e));
 initMoto({BR:BS,get,S,U,cam,shade,phone:touch,gy,life,inBuilding,onLand,BL,baseZ:b=>BASE[b]||0}).then(m=>{moto=m;for(const q of m.mats){q.envMapIntensity=1;shiny.push(q)}envAt=0;if(wantRide)startRide();return breath()}).then(()=>{bird=initBird({BR:BS,S,U,cam,shade,phone:touch,gy,inBuilding,onLand,BL,baseZ:b=>BASE[b]||0,mons,spires,pyramids:()=>giza&&giza.PYR||[],muted:()=>!moto.sound.on});for(const q of bird.mats){q.envMapIntensity=1;shiny.push(q)}envAt=0;$('mbird').disabled=$('gbird').disabled=false;if(ui.wantBird){ui.wantBird=0;startBird()}}).catch(e=>{console.error(e);$('ride').disabled=true});
 onF.push(initSound({cam,life,gy,inBuilding,onLand,phone:touch,moto:()=>moto,riding:()=>riding}).frame);
 const gem=initGem({...lmW,world,life,trees:typeof treeD==='undefined'?null:treeD,onFrame:f=>onF.push(f),solid:b=>{BL.push(b);reg(BL.length-1)},mats:(...a)=>{for(const m of a){m.envMapIntensity=.9;shiny.push(m)}envAt=0}});
 let more=true;setTimeout(()=>loadGiza({gem,world,changed:()=>{shR=0;dirty=3},cam,phone,T,S,U,get,rest,shade,wp,mergeGeometries,mons,gy,life,flatFor:(k,l)=>{flatFor(k,l);if(k==='green')TRS.lawns(l)},flatGeo,bank,bridges,domes,trees,setGround:f=>ground=f,addLand:r=>land.push(...r),onFrame:f=>onF.push(f),near:nearAdd,fogged,
- addSolid:b=>{BL.push(b);reg(BL.length-1)},addBuildings:list=>{filterCairoUniv(list);for(const b of list){BL.push(b);reg(BL.length-1)}tick=0}}).then(g=>{giza=g;tick=0;note();shR=0;dirty=3;g.rest(()=>{note();tick=0}).then(()=>{more=false;joinLayers();note();if($('tip').textContent===tipMore)$('tip').textContent=tipFly}).catch(e=>console.error(e));if(!riding&&!flying&&!want)$('tip').textContent=tipMore;if(want){$('tip').textContent=riding||flying?'':tipFly;go(want)}}).catch(e=>{console.error(e);if(want){want=null;$('tip').textContent='The pyramids could not load. Reload to try again.'}}),900);
+ addSolid:b=>{BL.push(b);reg(BL.length-1)},addBuildings:list=>{filterCairoUniv(list);filterRail(list,railD);for(const b of list){BL.push(b);reg(BL.length-1)}tick=0}}).then(g=>{giza=g;tick=0;note();shR=0;dirty=3;g.rest(()=>{note();tick=0}).then(()=>{more=false;joinLayers();note();if($('tip').textContent===tipMore)$('tip').textContent=tipFly}).catch(e=>console.error(e));if(!riding&&!flying&&!want)$('tip').textContent=tipMore;if(want){$('tip').textContent=riding||flying?'':tipFly;go(want)}}).catch(e=>{console.error(e);if(want){want=null;$('tip').textContent='The pyramids could not load. Reload to try again.'}}),900);
 // first pictures: see warm.js. Browsers that cannot prepare surfaces in the background get them piece by piece instead
 if(!/[?&]debug/.test(location.search))R.debug.checkShaderErrors=false;// asking for errors makes the page stand still until each surface is done
 SP=initSpeed({R,S,cam,phone});if(post)SP.ground(sky);warm=initWarm(R,S,cam,()=>{shR=0;dirty=3;tick=0});if(warm)SP.fresh=warm.see;
